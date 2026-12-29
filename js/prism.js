@@ -50,7 +50,7 @@
       this.targets = pc.targets || [];
       this.obstacles = CFG.OBSTACLES || [];
       this.corridors = CFG.SAFE_CORRIDORS || [];
-      this.sentry = null;
+      this.sentries = [];
 
       this.stepIndex = pc.initialStep || 0; // 0..7
       this.targetDeg = this.stepIndex * 45;
@@ -80,7 +80,18 @@
     }
 
     setSentry(sentry) {
-      this.sentry = sentry;
+      this.sentries = sentry ? [sentry] : [];
+      this._recomputeReflection();
+    }
+
+    setSentries(sentries) {
+      this.sentries = Array.isArray(sentries) ? sentries : [];
+      this._recomputeReflection();
+    }
+
+    setLevelData(obstacles, corridors) {
+      this.obstacles = obstacles || CFG.OBSTACLES || [];
+      this.corridors = corridors || CFG.SAFE_CORRIDORS || [];
       this._recomputeReflection();
     }
 
@@ -189,15 +200,15 @@
         }
       }
 
-      // Check intersection with slowly patrolling sentry
-      if (this.sentry) {
-        this.sentry.isBlockingBeam = false;
-        const tSentry = this.sentry.intersectRay(this.pivotX, this.pivotY, this.outVec.x, this.outVec.y, bestT);
+      // Check intersection with slowly patrolling sentries
+      for (const s of this.sentries) {
+        s.isBlockingBeam = false;
+        const tSentry = s.intersectRay(this.pivotX, this.pivotY, this.outVec.x, this.outVec.y, bestT);
         if (tSentry !== null && tSentry < bestT) {
           bestT = tSentry;
           this.blockedBy = 'Patrolling Sentry';
           this.hitTarget = null;
-          this.sentry.isBlockingBeam = true;
+          s.isBlockingBeam = true;
         }
       }
 

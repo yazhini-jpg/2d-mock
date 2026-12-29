@@ -16,13 +16,14 @@
       this.audio = audio;
       this.cb = callbacks || {};
       this.prism = prism || (Luthier.PrismController ? new Luthier.PrismController() : null);
-      this.sentry = sentry || (Luthier.SentryPatrol ? new Luthier.SentryPatrol() : null);
-      if (this.prism && this.sentry) {
-        this.prism.setSentry(this.sentry);
+      this.sentries = sentry ? [sentry] : (Luthier.SentryPatrol ? [new Luthier.SentryPatrol()] : []);
+      if (this.prism) {
+        this.prism.setSentries(this.sentries);
       }
 
       // Game states: 'menu' | 'playing' | 'paused' | 'victory' | 'failure'
       this.mode = 'menu';
+      this.levelId = 1;
       this.failureReason = '';
 
       // Canvas viewport metrics (CSS px)
@@ -129,6 +130,7 @@
       this._updateCanvasCursor();
       if (this.cb.onModeChange) {
         this.cb.onModeChange(nextMode, {
+          levelId: this.levelId,
           surveyed: this.visitedIds.size,
           total: CFG.HOTSPOTS.length,
           elapsed: this.elapsedPlaying,
@@ -174,17 +176,41 @@
         this.setMode('failure');
         return;
       }
-      if (this.prism.routeStatus === 'safe' && this.prism.hitTarget && this.prism.hitTarget.id === 'guitar') {
-        this.audio.playTuningFork(523.25);
-        this.lastNoteLabel = 'SAFE LOCK';
-        this.resonance = 100;
-        this.workshop.triggerAcousticRipple(this.prism.endX, this.prism.endY, 'periscope');
-        this.setMode('victory');
-        return;
+      if (this.prism.routeStatus === 'safe' && this.prism.hitTarget) {
+        const validVictory = this.levelId === 1
+          ? this.prism.hitTarget.id === 'guitar'
+          : (this.prism.hitTarget.id === 'guitar' || this.prism.hitTarget.id === 'blueprints');
+        if (validVictory) {
+          this.audio.playTuningFork(523.25);
+          this.lastNoteLabel = 'SAFE LOCK';
+          this.resonance = 100;
+          this.workshop.triggerAcousticRipple(this.prism.endX, this.prism.endY, 'periscope');
+          this.setMode('victory');
+          return;
+        }
       }
       this.audio.playBrassClick(true);
       this.lastNoteLabel = `SET ${res.deg}°`;
       this._emitHud();
+    }
+
+    loadLevel(levelId) {
+      this.levelId = levelId === 2 ? 2 : 1;
+      const lvl = CFG.LEVELS && CFG.LEVELS[this.levelId];
+      if (this.levelId === 2 && lvl) {
+        this.sentries = lvl.sentries.map(cfg => new Luthier.SentryPatrol(cfg));
+        if (this.prism) {
+          this.prism.setSentries(this.sentries);
+          this.prism.setLevelData(lvl.obstacles, lvl.corridors);
+        }
+      } else {
+        this.sentries = Luthier.SentryPatrol ? [new Luthier.SentryPatrol()] : [];
+        if (this.prism) {
+          this.prism.setSentries(this.sentries);
+          this.prism.setLevelData(CFG.OBSTACLES, CFG.SAFE_CORRIDORS);
+        }
+      }
+      this.resetSurvey();
     }
 
     resetSurvey() {
@@ -196,7 +222,7 @@
       this.periscopeActive = false;
       this.lastNoteLabel = 'Reset';
       if (this.prism) this.prism.reset();
-      if (this.sentry) this.sentry.reset();
+      for (const s of this.sentries) s.reset();
       this._updateCanvasCursor();
       this._emitHud();
     }
@@ -386,7 +412,7 @@
       if (this.mode === 'menu' || this.mode === 'playing') {
         this.worldTime += dt;
         this.workshop.update(dt);
-        if (this.sentry) this.sentry.update(dt);
+        for (const s of this.sentries) s.update(dt);
         if (this.prism) this.prism.update(dt);
       }
 
@@ -437,10 +463,11 @@
         visitedIds: this.visitedIds,
         parallaxX: this.parallaxX,
         parallaxY: this.parallaxY,
-        isPlaying: this.mode === 'playing'
+        isPlaying: this.mode === 'playing',
+        levelId: this.levelId
       });
-      if (this.sentry) {
-        this.sentry.render(ctx, this.worldTime, this.mode === 'playing');
+      for (const s of this.sentries) {
+        s.render(ctx, this.worldTime, this.mode === 'playing');
       }
       if (this.prism) {
         this.prism.render(ctx, this.worldTime, this.mode === 'playing');
@@ -465,6 +492,7 @@
     _emitHud() {
       if (!this.cb.onHudUpdate) return;
       this.cb.onHudUpdate({
+        levelId: this.levelId,
         hovered: this.hoveredHotspot,
         surveyed: this.visitedIds.size,
         total: CFG.HOTSPOTS.length,

@@ -65,6 +65,49 @@
       }
     ],
 
+    // Phase 5: Level 2 - Split-Lane Workshop configuration
+    LEVELS: {
+      1: {
+        id: 1,
+        name: 'Acoustic Workshop',
+        subtitle: 'Level 1 — Acoustic Workshop',
+        objectiveText: 'Objective: Steer beam through Safe Corridor to Guitar Soundhole (←/→)'
+      },
+      2: {
+        id: 2,
+        name: 'Split-Lane Workshop',
+        subtitle: 'Level 2 — Split-Lane Workshop',
+        objectiveText: 'Level 2: Navigate Dual-Lane Sentries & Obstacles through Safe Corridors (←/→)',
+        sentries: [
+          { startX: 420, minX: 340, maxX: 1080, y: 288, speed: 64, radius: 24, dir: 1 },
+          { startX: 1060, minX: 380, maxX: 1180, y: 526, speed: 72, radius: 26, dir: -1 }
+        ],
+        obstacles: [
+          { id: 'lane_divider_left', name: 'Central Timber Partition', x: 520, y: 392, w: 150, h: 28 },
+          { id: 'lane_divider_right', name: 'Clamp Rack Divider', x: 960, y: 392, w: 165, h: 28 },
+          { id: 'upper_crate', name: 'Spruce Billet Crate', x: 650, y: 230, w: 54, h: 48 },
+          { id: 'lower_crate', name: 'Walnut Workbench Block', x: 690, y: 468, w: 58, h: 46 },
+          { id: 'east_stack', name: 'Varnish & Tool Stack', x: 1210, y: 454, w: 48, h: 58 }
+        ],
+        corridors: [
+          {
+            id: 'corridor_upper_lane',
+            name: 'Upper Lane Corridor',
+            x1: 816, y1: 368,
+            x2: 676, y2: 202,
+            targetId: 'blueprints'
+          },
+          {
+            id: 'corridor_lower_lane',
+            name: 'Lower Lane Corridor',
+            x1: 816, y1: 368,
+            x2: 478, y2: 514,
+            targetId: 'guitar'
+          }
+        ]
+      }
+    },
+
     // Palette — warm aged spruce, walnut, lime plaster & antique brass
     PALETTE: {
       plasterLight: '#ead9bb',

@@ -187,7 +187,7 @@
      */
     render(ctx, time, state) {
       this._ensurePatterns(ctx);
-      const { hoveredId, visitedIds, parallaxX, parallaxY, isPlaying } = state;
+      const { hoveredId, visitedIds, parallaxX, parallaxY, isPlaying, levelId } = state;
 
       // Subtle background parallax shift for diorama depth
       ctx.save();
@@ -226,8 +226,38 @@
 
       // Subtle interactive brass hotspot highlights during active play
       if (isPlaying) {
+        if (levelId === 2) {
+          this._drawLevel2SplitLaneOverlay(ctx);
+        }
         this._drawHotspotIndicators(ctx, hoveredId, visitedIds, time);
       }
+    }
+
+    _drawLevel2SplitLaneOverlay(ctx) {
+      const lvl2 = CFG.LEVELS && CFG.LEVELS[2];
+      if (!lvl2) return;
+      ctx.save();
+
+      // Subtle lane labels
+      ctx.font = 'bold 10px "Cascadia Code", Consolas, monospace';
+      ctx.fillStyle = 'rgba(242, 208, 132, 0.55)';
+      ctx.fillText('UPPER LANE', 345, 250);
+      ctx.fillText('LOWER LANE', 345, 492);
+
+      // Draw wooden obstacles & central lane partitions for Level 2
+      for (const obs of lvl2.obstacles) {
+        ctx.fillStyle = 'rgba(14, 7, 3, 0.35)';
+        ctx.fillRect(obs.x + 4, obs.y + 6, obs.w, obs.h);
+
+        ctx.fillStyle = '#6d4423';
+        ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+        ctx.fillStyle = '#8f5b31';
+        ctx.fillRect(obs.x + 2, obs.y + 2, obs.w - 4, 6);
+        ctx.strokeStyle = '#331d0d';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
+      }
+      ctx.restore();
     }
 
     /**

@@ -11,24 +11,25 @@
    * and can intercept optical beams.
    */
   class SentryPatrol {
-    constructor() {
-      const sc = CFG.SENTRY;
+    constructor(customConfig) {
+      const sc = customConfig || CFG.SENTRY;
+      this.config = sc;
       this.x = sc.startX;
       this.y = sc.y;
       this.minX = sc.minX;
       this.maxX = sc.maxX;
       this.speed = sc.speed;
       this.radius = sc.radius;
-      this.dir = 1; // 1 = right, -1 = left
+      this.dir = sc.dir || 1; // 1 = right, -1 = left
       this.pauseTimer = 0;
       this.isBlockingBeam = false;
     }
 
     reset() {
-      const sc = CFG.SENTRY;
+      const sc = this.config || CFG.SENTRY;
       this.x = sc.startX;
       this.y = sc.y;
-      this.dir = 1;
+      this.dir = sc.dir || 1;
       this.pauseTimer = 0;
       this.isBlockingBeam = false;
     }

@@ -21,6 +21,7 @@
 
     // Menu buttons & panels
     const btnStart = document.getElementById('btn-start');
+    const btnStartL2 = document.getElementById('btn-start-l2');
     const btnControls = document.getElementById('btn-controls');
     const controlsPanel = document.getElementById('controls-panel');
 
@@ -42,6 +43,8 @@
     const btnFailureMenu = document.getElementById('btn-failure-menu');
 
     // HUD elements
+    const hudLevelKicker = document.getElementById('hud-level-kicker');
+    const hudLevelTitle = document.getElementById('hud-level-title');
     const hudResonanceValue = document.getElementById('hud-resonance-value');
     const hudResonanceFill = document.getElementById('hud-resonance-fill');
     const hudResonanceWrap = document.getElementById('hud-resonance-bar-wrap');
@@ -101,6 +104,14 @@
         hudNoteReadout.textContent = data.lastNote;
         btnPeriscope.setAttribute('aria-pressed', String(data.periscopeActive));
 
+        if (data.levelId === 2) {
+          hudLevelKicker.textContent = 'G1419 · LEVEL 2';
+          hudLevelTitle.textContent = 'Split-Lane Workshop';
+        } else {
+          hudLevelKicker.textContent = 'G1419 · LEVEL 1';
+          hudLevelTitle.textContent = 'Acoustic Workshop';
+        }
+
         if (data.prism) {
           hudPrismAngle.textContent = `${data.prism.prismDeg}° · ${data.prism.prismCompass}`;
           hudBeamDir.textContent = `${data.prism.beamDeg}° · ${data.prism.beamCompass}`;
@@ -129,7 +140,14 @@
     }, prism, sentry);
 
     // Wire UI actions
-    btnStart.addEventListener('click', () => engine.setMode('playing'));
+    btnStart.addEventListener('click', () => {
+      engine.loadLevel(1);
+      engine.setMode('playing');
+    });
+    btnStartL2.addEventListener('click', () => {
+      engine.loadLevel(2);
+      engine.setMode('playing');
+    });
 
     btnControls.addEventListener('click', () => {
       const isHidden = controlsPanel.hidden;
@@ -148,8 +166,13 @@
     btnVictoryRestart.addEventListener('click', restartLevel);
     btnVictoryMenu.addEventListener('click', () => engine.setMode('menu'));
     btnNextLevel.addEventListener('click', () => {
-      hudInspectText.textContent = 'Level 2 (Varnish Vault) coming soon — Restarting Level 1!';
-      restartLevel();
+      if (engine.levelId === 1) {
+        engine.loadLevel(2);
+        engine.setMode('playing');
+      } else {
+        engine.loadLevel(1);
+        engine.setMode('playing');
+      }
     });
 
     btnFailureRestart.addEventListener('click', restartLevel);
