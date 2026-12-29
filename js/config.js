@@ -31,7 +31,7 @@
       targets: [
         { id: 'guitar', name: 'Guitar Soundhole', x: 478, y: 514, radius: 48 },
         { id: 'violin_mold', name: 'Violin-in-Mold', x: 1035, y: 514, radius: 52 },
-        { id: 'blueprints', name: 'G1419 Blueprints', x: 676, y: 202, radius: 62 },
+        { id: 'blueprints', name: 'G1419 Blueprints', x: 745, y: 202, radius: 62 },
         { id: 'hanging_violins', name: 'Seasoning Rail', x: 1016, y: 215, radius: 70 },
         { id: 'periscope', name: 'Bench Periscope', x: 1188, y: 422, radius: 44 }
       ]
@@ -83,10 +83,10 @@
           { startX: 1060, minX: 380, maxX: 1180, y: 526, speed: 72, radius: 26, dir: -1 }
         ],
         obstacles: [
-          { id: 'lane_divider_left', name: 'Central Timber Partition', x: 520, y: 392, w: 150, h: 28 },
+          { id: 'lane_divider_left', name: 'Central Timber Partition', x: 520, y: 342, w: 150, h: 28 },
           { id: 'lane_divider_right', name: 'Clamp Rack Divider', x: 960, y: 392, w: 165, h: 28 },
-          { id: 'upper_crate', name: 'Spruce Billet Crate', x: 650, y: 230, w: 54, h: 48 },
-          { id: 'lower_crate', name: 'Walnut Workbench Block', x: 690, y: 468, w: 58, h: 46 },
+          { id: 'upper_crate', name: 'Spruce Billet Crate', x: 590, y: 245, w: 54, h: 48 },
+          { id: 'lower_crate', name: 'Walnut Workbench Block', x: 725, y: 505, w: 58, h: 46 },
           { id: 'east_stack', name: 'Varnish & Tool Stack', x: 1210, y: 454, w: 48, h: 58 }
         ],
         corridors: [

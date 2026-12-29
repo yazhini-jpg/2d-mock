@@ -32,6 +32,8 @@
     const pauseSurveyed = document.getElementById('pause-surveyed');
     const pauseTime = document.getElementById('pause-time');
 
+    const victoryEyebrow = document.getElementById('victory-eyebrow');
+    const victorySubtitle = document.getElementById('victory-subtitle');
     const victoryTime = document.getElementById('victory-time');
     const victorySurveyed = document.getElementById('victory-surveyed');
     const btnNextLevel = document.getElementById('btn-next-level');
@@ -89,6 +91,12 @@
           pauseSurveyed.textContent = `${stats.surveyed} / ${stats.total}`;
           pauseTime.textContent = formatTime(stats.elapsed);
         } else if (mode === 'victory' && stats) {
+          const isL2 = stats.levelId === 2;
+          victoryEyebrow.textContent = isL2 ? 'LEVEL 2 COMPLETE' : 'LEVEL 1 COMPLETE';
+          victorySubtitle.textContent = isL2
+            ? 'Dual-lane corridors & both sentries cleared'
+            : 'Safe corridor aligned & Guitar Soundhole calibrated';
+          btnNextLevel.textContent = isL2 ? 'Play Level 1' : 'Next Level';
           victoryTime.textContent = formatTime(stats.elapsed);
           victorySurveyed.textContent = `${stats.surveyed} / ${stats.total}`;
         } else if (mode === 'failure' && stats) {
