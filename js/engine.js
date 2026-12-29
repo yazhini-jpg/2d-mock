@@ -26,6 +26,11 @@
       this.levelId = 1;
       this.failureReason = '';
 
+      // Phase 7: Temperature cycle ('expansion' | 'contraction')
+      this.thermalDuration = 10.0; // seconds per phase
+      this.thermalTimer = 0;
+      this.thermalPhase = 'contraction'; // starts cool/contracted, then expands
+
       // Canvas viewport metrics (CSS px)
       this.viewW = 1280;
       this.viewH = 720;
@@ -231,6 +236,8 @@
       this.visitedIds.clear();
       this.resonance = 0;
       this.elapsedPlaying = 0;
+      this.thermalTimer = 0;
+      this.thermalPhase = 'contraction';
       this.camPanX = 0;
       this.camPanY = 0;
       this.periscopeActive = false;
@@ -433,6 +440,16 @@
       if (this.mode === 'playing') {
         this.elapsedPlaying += dt;
 
+        // Phase 7: Advance temperature cycle
+        this.thermalTimer += dt;
+        if (this.thermalTimer >= this.thermalDuration) {
+          this.thermalTimer -= this.thermalDuration;
+          this.thermalPhase = this.thermalPhase === 'contraction' ? 'expansion' : 'contraction';
+          if (this.prism) this.prism.setThermalPhase(this.thermalPhase);
+          this.audio.playBrassClick(this.thermalPhase === 'contraction');
+          this._emitHud();
+        }
+
         // Keyboard vertical camera panning (Left/Right arrows rotate the prism stalk)
         const panSpeed = 160;
         let dy = 0;
@@ -478,7 +495,8 @@
         parallaxX: this.parallaxX,
         parallaxY: this.parallaxY,
         isPlaying: this.mode === 'playing',
-        levelId: this.levelId
+        levelId: this.levelId,
+        thermalPhase: this.thermalPhase
       });
       for (const s of this.sentries) {
         s.render(ctx, this.worldTime, this.mode === 'playing');
@@ -505,8 +523,11 @@
 
     _emitHud() {
       if (!this.cb.onHudUpdate) return;
+      const thermalRemaining = Math.max(0, Math.ceil(this.thermalDuration - this.thermalTimer));
       this.cb.onHudUpdate({
         levelId: this.levelId,
+        thermalPhase: this.thermalPhase,
+        thermalRemaining,
         hovered: this.hoveredHotspot,
         surveyed: this.visitedIds.size,
         total: CFG.HOTSPOTS.length,

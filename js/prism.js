@@ -51,6 +51,7 @@
       this.obstacles = CFG.OBSTACLES || [];
       this.corridors = CFG.SAFE_CORRIDORS || [];
       this.sentries = [];
+      this.thermalPhase = 'contraction';
 
       this.stepIndex = pc.initialStep || 0; // 0..7
       this.targetDeg = this.stepIndex * 45;
@@ -86,6 +87,11 @@
 
     setSentries(sentries) {
       this.sentries = Array.isArray(sentries) ? sentries : [];
+      this._recomputeReflection();
+    }
+
+    setThermalPhase(phase) {
+      this.thermalPhase = phase === 'expansion' ? 'expansion' : 'contraction';
       this._recomputeReflection();
     }
 
@@ -190,12 +196,19 @@
       }
       bestT = targetT;
 
-      // Check intersection with bench obstacles
+      // Check intersection with bench obstacles (thermally expanded/contracted)
+      const expandPad = this.thermalPhase === 'expansion' ? 14 : -4;
       for (const obs of this.obstacles) {
-        const tObs = intersectRayRect(this.pivotX, this.pivotY, this.outVec.x, this.outVec.y, obs, bestT);
+        const adjObs = {
+          x: obs.x - expandPad * 0.5,
+          y: obs.y - expandPad * 0.5,
+          w: Math.max(12, obs.w + expandPad),
+          h: Math.max(12, obs.h + expandPad)
+        };
+        const tObs = intersectRayRect(this.pivotX, this.pivotY, this.outVec.x, this.outVec.y, adjObs, bestT);
         if (tObs !== null && tObs < bestT) {
           bestT = tObs;
-          this.blockedBy = obs.name;
+          this.blockedBy = `${obs.name}${this.thermalPhase === 'expansion' ? ' (Expanded)' : ''}`;
           this.hitTarget = null;
         }
       }

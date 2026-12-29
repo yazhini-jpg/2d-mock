@@ -48,6 +48,9 @@
     const hudDualTargets = document.getElementById('hud-dual-targets');
     const hudT1 = document.getElementById('hud-t1');
     const hudT2 = document.getElementById('hud-t2');
+    const hudThermalPill = document.getElementById('hud-thermal-pill');
+    const hudThermalPhase = document.getElementById('hud-thermal-phase');
+    const hudThermalTimer = document.getElementById('hud-thermal-timer');
     const hudResonanceValue = document.getElementById('hud-resonance-value');
     const hudResonanceFill = document.getElementById('hud-resonance-fill');
     const hudResonanceWrap = document.getElementById('hud-resonance-bar-wrap');
@@ -106,6 +109,14 @@
         hudFps.textContent = String(data.fps);
         hudNoteReadout.textContent = data.lastNote;
         btnPeriscope.setAttribute('aria-pressed', String(data.periscopeActive));
+
+        if (data.thermalPhase) {
+          const isExp = data.thermalPhase === 'expansion';
+          hudThermalPill.classList.toggle('is-expansion', isExp);
+          hudThermalPill.classList.toggle('is-contraction', !isExp);
+          hudThermalPhase.textContent = isExp ? 'WARM · EXPAND' : 'COOL · CONTRACT';
+          hudThermalTimer.textContent = `${String(data.thermalRemaining).padStart(2, '0')}s`;
+        }
 
         if (data.levelId === 2) {
           hudLevelKicker.textContent = 'G1419 · LEVEL 2';

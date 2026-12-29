@@ -187,7 +187,7 @@
      */
     render(ctx, time, state) {
       this._ensurePatterns(ctx);
-      const { hoveredId, visitedIds, parallaxX, parallaxY, isPlaying, levelId } = state;
+      const { hoveredId, visitedIds, parallaxX, parallaxY, isPlaying, levelId, thermalPhase } = state;
 
       // Subtle background parallax shift for diorama depth
       ctx.save();
@@ -227,15 +227,16 @@
       // Subtle interactive brass hotspot highlights during active play
       if (isPlaying) {
         if (levelId === 2) {
-          this._drawLevel2SplitLaneOverlay(ctx);
+          this._drawLevel2SplitLaneOverlay(ctx, thermalPhase);
         }
         this._drawHotspotIndicators(ctx, hoveredId, visitedIds, time);
       }
     }
 
-    _drawLevel2SplitLaneOverlay(ctx) {
+    _drawLevel2SplitLaneOverlay(ctx, thermalPhase) {
       const lvl2 = CFG.LEVELS && CFG.LEVELS[2];
       if (!lvl2) return;
+      const expandPad = thermalPhase === 'expansion' ? 14 : -4;
       ctx.save();
 
       // Subtle lane labels
@@ -244,18 +245,23 @@
       ctx.fillText('UPPER LANE', 345, 250);
       ctx.fillText('LOWER LANE', 345, 492);
 
-      // Draw wooden obstacles & central lane partitions for Level 2
+      // Draw wooden obstacles & central lane partitions (expanding/contracting with temperature)
       for (const obs of lvl2.obstacles) {
-        ctx.fillStyle = 'rgba(14, 7, 3, 0.35)';
-        ctx.fillRect(obs.x + 4, obs.y + 6, obs.w, obs.h);
+        const ox = obs.x - expandPad * 0.5;
+        const oy = obs.y - expandPad * 0.5;
+        const ow = Math.max(12, obs.w + expandPad);
+        const oh = Math.max(12, obs.h + expandPad);
 
-        ctx.fillStyle = '#6d4423';
-        ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
-        ctx.fillStyle = '#8f5b31';
-        ctx.fillRect(obs.x + 2, obs.y + 2, obs.w - 4, 6);
-        ctx.strokeStyle = '#331d0d';
+        ctx.fillStyle = 'rgba(14, 7, 3, 0.35)';
+        ctx.fillRect(ox + 4, oy + 6, ow, oh);
+
+        ctx.fillStyle = thermalPhase === 'expansion' ? '#7d4922' : '#5e3c22';
+        ctx.fillRect(ox, oy, ow, oh);
+        ctx.fillStyle = thermalPhase === 'expansion' ? '#a66835' : '#7b5434';
+        ctx.fillRect(ox + 2, oy + 2, ow - 4, 6);
+        ctx.strokeStyle = thermalPhase === 'expansion' ? '#d98c45' : '#5a7a94';
         ctx.lineWidth = 2;
-        ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
+        ctx.strokeRect(ox, oy, ow, oh);
       }
       ctx.restore();
     }

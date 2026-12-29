@@ -706,6 +706,26 @@ body {
   color: #9ef5af;
 }
 
+/* ===========================
+   PHASE 7: THERMAL CYCLE HUD
+   =========================== */
+.hud-thermal-pill.is-expansion {
+  border-color: rgba(238, 146, 72, 0.72);
+  background: rgba(58, 28, 12, 0.85);
+}
+
+.hud-thermal-pill.is-expansion .hud-stat-value {
+  color: #ffae66;
+}
+
+.hud-thermal-pill.is-contraction {
+  border-color: rgba(130, 200, 240, 0.55);
+}
+
+.hud-thermal-pill.is-contraction .hud-stat-value {
+  color: #9cdbff;
+}
+
 .prism-sep {
   width: 1px;
   height: 22px;
