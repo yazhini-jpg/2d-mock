@@ -132,6 +132,40 @@
           { id: 'corridor_center_chamber', name: 'Central Chamber Corridor', x1: 816, y1: 368, x2: 745, y2: 202, targetId: 'blueprints' },
           { id: 'corridor_east_chamber', name: 'East Chamber Corridor', x1: 1050, y1: 368, x2: 1035, y2: 514, targetId: 'violin_mold' }
         ]
+      },
+      4: {
+        id: 4,
+        name: 'Dissonance & Sentry Network',
+        subtitle: 'Level 4 — Dissonance & Sentry Network',
+        objectiveText: 'Level 4: Navigate 4 Sections, 4 Sentries & Acoustic Strings (1-4 / ←/→)',
+        prismPositions: [
+          { id: 'P1', label: 'Sec I', x: 420, y: 368 },
+          { id: 'P2', label: 'Sec II', x: 660, y: 368 },
+          { id: 'P3', label: 'Sec III', x: 900, y: 368 },
+          { id: 'P4', label: 'Sec IV', x: 1140, y: 368 }
+        ],
+        sentries: [
+          { startX: 380, minX: 310, maxX: 500, y: 292, speed: 78, radius: 22, dir: 1 },
+          { startX: 680, minX: 560, maxX: 770, y: 486, speed: 82, radius: 22, dir: -1 },
+          { startX: 920, minX: 810, maxX: 1020, y: 292, speed: 84, radius: 22, dir: 1 },
+          { startX: 1160, minX: 1060, maxX: 1260, y: 486, speed: 86, radius: 22, dir: -1 }
+        ],
+        obstacles: [
+          { id: 'dissonance_gate_1', name: 'Dissonance Baffle I', x: 520, y: 340, w: 34, h: 76, thermalSensitive: true },
+          { id: 'dissonance_gate_2', name: 'Moving Resonator', x: 780, y: 280, w: 36, h: 52, moving: true, baseX: 780, ampX: 55, speed: 1.6 },
+          { id: 'dissonance_gate_3', name: 'Dissonance Baffle II', x: 1020, y: 340, w: 34, h: 76, thermalSensitive: true }
+        ],
+        corridors: [
+          { id: 'corridor_s1', name: 'Section I Corridor', x1: 420, y1: 368, x2: 478, y2: 514, targetId: 'guitar' },
+          { id: 'corridor_s2', name: 'Section II Corridor', x1: 660, y1: 368, x2: 745, y2: 202, targetId: 'blueprints' },
+          { id: 'corridor_s3', name: 'Section III Corridor', x1: 900, y1: 368, x2: 1035, y2: 514, targetId: 'violin_mold' },
+          { id: 'corridor_s4', name: 'Section IV Corridor', x1: 1140, y1: 368, x2: 1188, y2: 422, targetId: 'periscope' }
+        ],
+        acousticStrings: [
+          { x1: 320, y1: 230, x2: 530, y2: 560, freq: 110 },
+          { x1: 610, y1: 560, x2: 830, y2: 230, freq: 146.8 },
+          { x1: 880, y1: 230, x2: 1120, y2: 560, freq: 196 }
+        ]
       }
     },
 

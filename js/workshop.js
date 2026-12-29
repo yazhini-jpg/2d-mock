@@ -230,9 +230,69 @@
           this._drawLevel2SplitLaneOverlay(ctx, thermalPhase);
         } else if (levelId === 3) {
           this._drawLevel3ThermalChamberOverlay(ctx, thermalPhase);
+        } else if (levelId === 4) {
+          this._drawLevel4DissonanceOverlay(ctx, time, thermalPhase);
         }
         this._drawHotspotIndicators(ctx, hoveredId, visitedIds, time);
       }
+    }
+
+    _drawLevel4DissonanceOverlay(ctx, time, thermalPhase) {
+      const lvl4 = CFG.LEVELS && CFG.LEVELS[4];
+      if (!lvl4) return;
+      const expandPad = thermalPhase === 'expansion' ? 14 : -4;
+      ctx.save();
+
+      // Darker nocturnal dissonance atmosphere wash
+      ctx.fillStyle = 'rgba(10, 6, 18, 0.36)';
+      ctx.fillRect(0, 0, this.W, this.H);
+
+      // Four interconnected workshop section dividers
+      ctx.strokeStyle = 'rgba(220, 120, 140, 0.28)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 8]);
+      for (const sx of [535, 790, 1035]) {
+        ctx.beginPath();
+        ctx.moveTo(sx, 120);
+        ctx.lineTo(sx, 620);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      ctx.font = 'bold 10px "Cascadia Code", Consolas, monospace';
+      ctx.fillStyle = 'rgba(240, 160, 175, 0.72)';
+      ctx.fillText('SEC I', 390, 150);
+      ctx.fillText('SEC II', 640, 150);
+      ctx.fillText('SEC III', 885, 150);
+      ctx.fillText('SEC IV', 1125, 150);
+
+      // Visible vibrating acoustic strings
+      for (let i = 0; i < lvl4.acousticStrings.length; i++) {
+        const st = lvl4.acousticStrings[i];
+        const midX = (st.x1 + st.x2) * 0.5 + Math.sin(time * 24 + i * 2) * 4;
+        const midY = (st.y1 + st.y2) * 0.5;
+        ctx.strokeStyle = 'rgba(255, 198, 120, 0.65)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(st.x1, st.y1);
+        ctx.quadraticCurveTo(midX, midY, st.x2, st.y2);
+        ctx.stroke();
+      }
+
+      // Dissonance obstacles
+      for (const obs of lvl4.obstacles) {
+        const ox = obs.x - expandPad * 0.5;
+        const oy = obs.y - expandPad * 0.5;
+        const ow = Math.max(12, obs.w + expandPad);
+        const oh = Math.max(12, obs.h + expandPad);
+        ctx.fillStyle = 'rgba(56, 24, 34, 0.9)';
+        ctx.fillRect(ox, oy, ow, oh);
+        ctx.strokeStyle = '#e06c85';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(ox, oy, ow, oh);
+      }
+
+      ctx.restore();
     }
 
     _drawLevel3ThermalChamberOverlay(ctx, thermalPhase) {
