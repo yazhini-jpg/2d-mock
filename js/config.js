@@ -1,0 +1,146 @@
+(function (global) {
+  'use strict';
+
+  const Luthier = (global.Luthier = global.Luthier || {});
+
+  Luthier.CONFIG = {
+    // Logical reference coordinate space (16:9 widescreen interior)
+    WORLD_WIDTH: 1440,
+    WORLD_HEIGHT: 810,
+
+    // Safe camera pan limits beyond visible crop (gentle diorama parallax)
+    PAN_MAX_X: 90,
+    PAN_MAX_Y: 36,
+
+    // Periscope sight radius in screen CSS pixels
+    PERISCOPE_RADIUS: 112,
+
+    // Phase 2: Controllable G1419 Prism Stalk configuration
+    PRISM: {
+      // Positioned in mid-room between the two benches with clear optical sightlines
+      pivotX: 816,
+      pivotY: 368,
+      baseY: 668,
+      // Incoming afternoon sunbeam origin at the arched mullioned window
+      sourceX: 332,
+      sourceY: 222,
+      // Default starting orientation index (0..7 => 0°..315° in 45° steps)
+      initialStep: 1,
+      stepDegrees: 45,
+      // Optical targets the reflected beam can illuminate & lock onto
+      targets: [
+        { id: 'guitar', name: 'Guitar Soundhole', x: 478, y: 514, radius: 48 },
+        { id: 'violin_mold', name: 'Violin-in-Mold', x: 1035, y: 514, radius: 52 },
+        { id: 'blueprints', name: 'G1419 Blueprints', x: 676, y: 202, radius: 62 },
+        { id: 'hanging_violins', name: 'Seasoning Rail', x: 1016, y: 215, radius: 70 },
+        { id: 'periscope', name: 'Bench Periscope', x: 1188, y: 422, radius: 44 }
+      ]
+    },
+
+    // Palette — warm aged spruce, walnut, lime plaster & antique brass
+    PALETTE: {
+      plasterLight: '#ead9bb',
+      plasterMid: '#d4bd97',
+      plasterShadow: '#9e815b',
+      wainscot: '#5c3c24',
+      wainscotDark: '#3f2715',
+      wainscotTrim: '#7a5232',
+      beamDark: '#301d11',
+      beamMid: '#4c301d',
+      floorLight: '#734b2d',
+      floorMid: '#5a3820',
+      floorDark: '#3d2413',
+      benchTopLight: '#bf8c52',
+      benchTopMid: '#9f6e39',
+      benchTopDark: '#6e4721',
+      benchApron: '#5c391c',
+      brassBright: '#f2d084',
+      brassMid: '#c99746',
+      brassDark: '#7a561e',
+      spruce: '#e7c58a',
+      spruceWarm: '#d4a35d',
+      varnishAmber: '#a84f1d',
+      varnishDeep: '#6a280e',
+      ebony: '#1e1917',
+      parchment: '#f3e7ce',
+      blueprintBlue: '#1f3e59',
+      blueprintInk: '#d7e8f5',
+      sunlight: '#ffefc2'
+    },
+
+    // Interactive hotspots in Level 1: Acoustic Workshop
+    // Coordinates match the world geometry rendered in workshop.js
+    HOTSPOTS: [
+      {
+        id: 'guitar',
+        name: 'Parlor Acoustic Guitar',
+        detail: 'Spruce soundboard · X-bracing ready for periscope check',
+        kind: 'instrument',
+        noteLabel: 'E3',
+        notes: [164.81, 220.0, 293.66, 392.0, 493.88],
+        x: 345, y: 465, w: 300, h: 120,
+        xrayTitle: 'X-BRACING · 84% SYMMETRY'
+      },
+      {
+        id: 'cello',
+        name: 'Standing Concert Cello',
+        detail: 'Aged European maple back · Deep warm resonance',
+        kind: 'instrument',
+        noteLabel: 'G2',
+        notes: [98.0, 146.83, 220.0],
+        x: 92, y: 380, w: 128, h: 315,
+        xrayTitle: 'BASS BAR · TAPPED 98 Hz'
+      },
+      {
+        id: 'periscope',
+        name: 'G1419 Brass Periscope',
+        detail: 'Articulated prism scope · Click to toggle optical sight',
+        kind: 'tool',
+        noteLabel: 'OPTIC',
+        notes: [523.25, 659.25],
+        x: 1140, y: 400, w: 100, h: 140,
+        xrayTitle: 'PRISM 45° · 2.4x FOCUS'
+      },
+      {
+        id: 'violin_mold',
+        name: 'Violin-in-Mold',
+        detail: 'Carved spruce plate clamped inside walnut garland mold',
+        kind: 'instrument',
+        noteLabel: 'A4',
+        notes: [196.0, 293.66, 440.0, 659.25],
+        x: 950, y: 462, w: 170, h: 108,
+        xrayTitle: 'GRADUATION · 2.8 mm CENTER'
+      },
+      {
+        id: 'hanging_violins',
+        name: 'Seasoning Rail Instruments',
+        detail: 'Hanging violins, mandolin & lute curing in sunlight',
+        kind: 'instrument',
+        noteLabel: 'D4',
+        notes: [293.66, 440.0, 587.33],
+        x: 840, y: 120, w: 360, h: 185,
+        xrayTitle: 'HUMIDITY · 46% RH STABLE'
+      },
+      {
+        id: 'blueprints',
+        name: 'G1419 Acoustic Blueprints',
+        detail: 'Soundboard thickness map & f-hole proportion chart',
+        kind: 'info',
+        noteLabel: 'SPEC',
+        notes: [392.0, 523.25],
+        x: 560, y: 116, w: 235, h: 170,
+        xrayTitle: 'ARCHING · QUINTIC CURVE'
+      },
+      {
+        id: 'tool_wall',
+        name: 'Luthiery Tool Rack',
+        detail: 'Gouges, brass calipers, finger planes & tuning forks',
+        kind: 'tool',
+        noteLabel: 'A440',
+        notes: [440.0],
+        x: 1200, y: 145, w: 190, h: 245,
+        xrayTitle: 'FORK · A = 440.0 Hz'
+      }
+    ]
+  };
+})(window);

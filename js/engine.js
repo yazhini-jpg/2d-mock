@@ -1,0 +1,483 @@
+(function (global) {
+  'use strict';
+
+  const Luthier = (global.Luthier = global.Luthier || {});
+  const CFG = Luthier.CONFIG;
+
+  /**
+   * Core game loop, responsive DPR-aware canvas transform, input controller,
+   * and state machine for G1419: Luthier Periscope (Phase 1 Foundation).
+   */
+  class GameEngine {
+    constructor(canvas, workshop, audio, callbacks, prism) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext('2d');
+      this.workshop = workshop;
+      this.audio = audio;
+      this.cb = callbacks || {};
+      this.prism = prism || (Luthier.PrismController ? new Luthier.PrismController() : null);
+
+      // Game states: 'menu' | 'playing' | 'paused'
+      this.mode = 'menu';
+
+      // Canvas viewport metrics (CSS px)
+      this.viewW = 1280;
+      this.viewH = 720;
+      this.dpr = 1;
+
+      // World-to-screen transform values (cover-with-smart-fit)
+      this.scale = 1;
+      this.offsetX = 0;
+      this.offsetY = 0;
+
+      // Smooth camera parallax & keyboard panning
+      this.pointerX = 640;
+      this.pointerY = 360;
+      this.pointerNormX = 0;
+      this.pointerNormY = 0;
+      this.camPanX = 0;
+      this.camPanY = 0;
+      this.parallaxX = 0;
+      this.parallaxY = 0;
+      this.keysDown = new Set();
+
+      // Interactive workshop survey state
+      this.hoveredHotspot = null;
+      this.visitedIds = new Set();
+      this.periscopeActive = false;
+      this.lastNoteLabel = 'Ready';
+      this.resonance = 0;
+      this.elapsedPlaying = 0;
+
+      // Loop & FPS tracking
+      this.rafId = null;
+      this.lastTimestamp = 0;
+      this.worldTime = 0;
+      this.fpsFrames = 0;
+      this.fpsTimer = 0;
+      this.currentFps = 60;
+
+      this._onResize = this._onResize.bind(this);
+      this._onPointerMove = this._onPointerMove.bind(this);
+      this._onPointerDown = this._onPointerDown.bind(this);
+      this._onWheel = this._onWheel.bind(this);
+      this._onKeyDown = this._onKeyDown.bind(this);
+      this._onKeyUp = this._onKeyUp.bind(this);
+      this._frame = this._frame.bind(this);
+    }
+
+    startLoop() {
+      this._onResize();
+      global.addEventListener('resize', this._onResize);
+      this.canvas.addEventListener('pointermove', this._onPointerMove);
+      this.canvas.addEventListener('pointerdown', this._onPointerDown);
+      this.canvas.addEventListener('wheel', this._onWheel, { passive: false });
+      global.addEventListener('keydown', this._onKeyDown);
+      global.addEventListener('keyup', this._onKeyUp);
+
+      if (typeof global.ResizeObserver === 'function' && this.canvas.parentElement) {
+        this.resizeObserver = new global.ResizeObserver(this._onResize);
+        this.resizeObserver.observe(this.canvas.parentElement);
+      }
+
+      this.lastTimestamp = performance.now();
+      this.rafId = global.requestAnimationFrame(this._frame);
+      this._emitHud();
+    }
+
+    destroy() {
+      if (this.rafId !== null) {
+        global.cancelAnimationFrame(this.rafId);
+      }
+      global.removeEventListener('resize', this._onResize);
+      this.canvas.removeEventListener('pointermove', this._onPointerMove);
+      this.canvas.removeEventListener('pointerdown', this._onPointerDown);
+      this.canvas.removeEventListener('wheel', this._onWheel);
+      global.removeEventListener('keydown', this._onKeyDown);
+      global.removeEventListener('keyup', this._onKeyUp);
+      if (this.resizeObserver) {
+        this.resizeObserver.disconnect();
+      }
+    }
+
+    setMode(nextMode) {
+      if (this.mode === nextMode) return;
+      const prev = this.mode;
+      this.mode = nextMode;
+
+      if (nextMode === 'playing') {
+        this.audio.unlock();
+        if (prev === 'menu') {
+          this.audio.playEnterChord();
+        } else {
+          this.audio.playBrassClick(true);
+        }
+        this.canvas.focus({ preventScroll: true });
+      } else if (nextMode === 'paused') {
+        this.keysDown.clear();
+        this.audio.playBrassClick(false);
+      } else if (nextMode === 'menu') {
+        this.periscopeActive = false;
+        this.keysDown.clear();
+      }
+
+      this._updateCanvasCursor();
+      if (this.cb.onModeChange) {
+        this.cb.onModeChange(nextMode, {
+          surveyed: this.visitedIds.size,
+          total: CFG.HOTSPOTS.length,
+          elapsed: this.elapsedPlaying
+        });
+      }
+      this._emitHud();
+    }
+
+    togglePeriscope() {
+      if (this.mode !== 'playing') return;
+      this.periscopeActive = !this.periscopeActive;
+      this.audio.playBrassClick(this.periscopeActive);
+      this._updateCanvasCursor();
+      this._emitHud();
+    }
+
+    toggleAudio() {
+      const enabled = this.audio.toggle();
+      if (enabled) this.audio.playBrassClick(true);
+      if (this.cb.onAudioChange) this.cb.onAudioChange(enabled);
+      return enabled;
+    }
+
+    rotatePrism(deltaSteps) {
+      if (!this.prism || this.mode !== 'playing') return;
+      this.audio.unlock();
+      const t = this.prism.rotateSteps(deltaSteps);
+      this.audio.playBrassClick(deltaSteps > 0);
+      this.lastNoteLabel = `${t.prismDeg}° ${t.prismCompass}`;
+      this._emitHud();
+    }
+
+    confirmPrism() {
+      if (!this.prism || this.mode !== 'playing') return;
+      this.audio.unlock();
+      const res = this.prism.confirm();
+      if (res.targetName) {
+        this.audio.playTuningFork(523.25);
+        this.lastNoteLabel = `LOCKED`;
+        this.workshop.triggerAcousticRipple(this.prism.endX, this.prism.endY, 'periscope');
+      } else {
+        this.audio.playBrassClick(true);
+        this.lastNoteLabel = `SET ${res.deg}°`;
+      }
+      this._emitHud();
+    }
+
+    resetSurvey() {
+      this.visitedIds.clear();
+      this.resonance = 0;
+      this.elapsedPlaying = 0;
+      this.camPanX = 0;
+      this.camPanY = 0;
+      this.periscopeActive = false;
+      this.lastNoteLabel = 'Reset';
+      if (this.prism) this.prism.reset();
+      this._updateCanvasCursor();
+      this._emitHud();
+    }
+
+    _updateCanvasCursor() {
+      const hoveringPrism = Boolean(this.prism && this.prism.isHovered);
+      this.canvas.classList.toggle('periscope-active', this.mode === 'playing' && this.periscopeActive);
+      this.canvas.classList.toggle('hovering-hotspot', this.mode === 'playing' && !this.periscopeActive && (Boolean(this.hoveredHotspot) || hoveringPrism));
+    }
+
+    _onResize() {
+      const rect = this.canvas.getBoundingClientRect();
+      this.viewW = Math.max(320, rect.width || global.innerWidth);
+      this.viewH = Math.max(240, rect.height || global.innerHeight);
+      this.dpr = Math.min(2, global.devicePixelRatio || 1);
+
+      this.canvas.width = Math.round(this.viewW * this.dpr);
+      this.canvas.height = Math.round(this.viewH * this.dpr);
+
+      // Compute responsive scale that keeps the entire core workshop visible
+      // while avoiding ugly black bars (uses smart blend between cover & contain).
+      const scaleX = this.viewW / CFG.WORLD_WIDTH;
+      const scaleY = this.viewH / CFG.WORLD_HEIGHT;
+      this.scale = Math.max(scaleX, scaleY * 0.94);
+
+      this._recomputeOffsets();
+    }
+
+    _recomputeOffsets() {
+      const drawnW = CFG.WORLD_WIDTH * this.scale;
+      const drawnH = CFG.WORLD_HEIGHT * this.scale;
+      this.offsetX = (this.viewW - drawnW) * 0.5 - (this.parallaxX + this.camPanX) * this.scale;
+      this.offsetY = (this.viewH - drawnH) * 0.5 - (this.parallaxY + this.camPanY) * this.scale;
+    }
+
+    screenToWorld(sx, sy) {
+      return {
+        x: (sx - this.offsetX) / this.scale,
+        y: (sy - this.offsetY) / this.scale
+      };
+    }
+
+    worldToScreen(wx, wy) {
+      return {
+        x: wx * this.scale + this.offsetX,
+        y: wy * this.scale + this.offsetY
+      };
+    }
+
+    _hitTestHotspot(wx, wy) {
+      for (const hs of CFG.HOTSPOTS) {
+        if (wx >= hs.x && wx <= hs.x + hs.w && wy >= hs.y && wy <= hs.y + hs.h) {
+          return hs;
+        }
+      }
+      return null;
+    }
+
+    _onPointerMove(e) {
+      const rect = this.canvas.getBoundingClientRect();
+      this.pointerX = e.clientX - rect.left;
+      this.pointerY = e.clientY - rect.top;
+      this.pointerNormX = (this.pointerX / this.viewW) * 2 - 1;
+      this.pointerNormY = (this.pointerY / this.viewH) * 2 - 1;
+
+      if (this.mode === 'playing') {
+        const w = this.screenToWorld(this.pointerX, this.pointerY);
+        const prismHover = this.prism ? this.prism.hitTestPivot(w.x, w.y) : false;
+        const prismChanged = this.prism && this.prism.isHovered !== prismHover;
+        if (this.prism) this.prism.isHovered = prismHover;
+
+        const hit = prismHover ? null : this._hitTestHotspot(w.x, w.y);
+        if (hit !== this.hoveredHotspot || prismChanged) {
+          this.hoveredHotspot = hit;
+          this._updateCanvasCursor();
+          this._emitHud();
+        }
+      }
+    }
+
+    _onWheel(e) {
+      if (this.mode !== 'playing' || !this.prism) return;
+      e.preventDefault();
+      this.rotatePrism(e.deltaY > 0 ? 1 : -1);
+    }
+
+    _onPointerDown(e) {
+      if (this.mode !== 'playing') return;
+      this.audio.unlock();
+      const rect = this.canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const w = this.screenToWorld(sx, sy);
+
+      // Clicking the controllable prism stalk rotates it by +45°
+      if (this.prism && this.prism.hitTestPivot(w.x, w.y)) {
+        this.rotatePrism(1);
+        return;
+      }
+
+      const hit = this._hitTestHotspot(w.x, w.y);
+
+      if (hit) {
+        this.visitedIds.add(hit.id);
+        this.resonance = Math.round((this.visitedIds.size / CFG.HOTSPOTS.length) * 100);
+        const noteStr = this.audio.playHotspot(hit);
+        this.lastNoteLabel = noteStr || hit.noteLabel;
+        this.workshop.triggerAcousticRipple(w.x, w.y, hit.id);
+
+        // Clicking the physical brass periscope on the bench toggles the optical sight!
+        if (hit.id === 'periscope') {
+          this.periscopeActive = !this.periscopeActive;
+          this._updateCanvasCursor();
+        }
+        this._emitHud();
+      } else {
+        // Subtle ambient wood tap ripple on empty bench/wall
+        this.workshop.triggerAcousticRipple(w.x, w.y, null);
+        this.audio.playBrassClick(false);
+      }
+    }
+
+    _onKeyDown(e) {
+      const code = e.code;
+
+      if (this.mode === 'menu') {
+        if (code === 'Enter' || code === 'Space') {
+          e.preventDefault();
+          this.setMode('playing');
+        }
+        return;
+      }
+
+      if (code === 'Escape' || code === 'KeyP') {
+        e.preventDefault();
+        this.setMode(this.mode === 'paused' ? 'playing' : 'paused');
+        return;
+      }
+
+      if (code === 'KeyM') {
+        this.toggleAudio();
+        return;
+      }
+
+      if (this.mode !== 'playing') return;
+
+      if (code === 'KeyE' || code === 'Tab') {
+        e.preventDefault();
+        this.togglePeriscope();
+        return;
+      }
+
+      // Phase 2: Discrete 45° prism stalk rotation with Left/Right arrows (or A/D)
+      if (code === 'ArrowLeft' || code === 'KeyA') {
+        e.preventDefault();
+        this.rotatePrism(-1);
+        return;
+      }
+      if (code === 'ArrowRight' || code === 'KeyD') {
+        e.preventDefault();
+        this.rotatePrism(1);
+        return;
+      }
+
+      // Phase 2: Spacebar confirms current prism orientation
+      if (code === 'Space') {
+        e.preventDefault();
+        this.confirmPrism();
+        return;
+      }
+
+      if (code === 'KeyR') {
+        this.camPanX = 0;
+        this.camPanY = 0;
+        return;
+      }
+
+      this.keysDown.add(code);
+    }
+
+    _onKeyUp(e) {
+      this.keysDown.delete(e.code);
+    }
+
+    _update(dt) {
+      // Advance ambient workshop animation even on menu (live animated background!)
+      if (this.mode !== 'paused') {
+        this.worldTime += dt;
+        this.workshop.update(dt);
+        if (this.prism) this.prism.update(dt);
+      }
+
+      if (this.mode === 'playing') {
+        this.elapsedPlaying += dt;
+
+        // Keyboard vertical camera panning (Left/Right arrows rotate the prism stalk)
+        const panSpeed = 160;
+        let dy = 0;
+        if (this.keysDown.has('ArrowUp') || this.keysDown.has('KeyW')) dy -= 1;
+        if (this.keysDown.has('ArrowDown') || this.keysDown.has('KeyS')) dy += 1;
+
+        if (dy !== 0) {
+          this.camPanY = Math.max(-CFG.PAN_MAX_Y, Math.min(CFG.PAN_MAX_Y, this.camPanY + dy * panSpeed * dt));
+        }
+
+        // Smooth mouse-driven parallax
+        const targetPX = this.pointerNormX * 22;
+        const targetPY = this.pointerNormY * 10;
+        this.parallaxX += (targetPX - this.parallaxX) * Math.min(1, dt * 4.5);
+        this.parallaxY += (targetPY - this.parallaxY) * Math.min(1, dt * 4.5);
+      } else {
+        // Gentle idle breathing drift on main menu
+        const targetPX = Math.sin(this.worldTime * 0.28) * 14;
+        const targetPY = Math.cos(this.worldTime * 0.22) * 5;
+        this.parallaxX += (targetPX - this.parallaxX) * Math.min(1, dt * 2.0);
+        this.parallaxY += (targetPY - this.parallaxY) * Math.min(1, dt * 2.0);
+      }
+
+      this._recomputeOffsets();
+    }
+
+    _render() {
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+      // Base warm dark timber backdrop (never pure black flash)
+      ctx.fillStyle = '#1b110b';
+      ctx.fillRect(0, 0, this.viewW, this.viewH);
+
+      // World-space scene transform
+      ctx.save();
+      ctx.translate(this.offsetX, this.offsetY);
+      ctx.scale(this.scale, this.scale);
+      this.workshop.render(ctx, this.worldTime, {
+        hoveredId: this.mode === 'playing' && this.hoveredHotspot ? this.hoveredHotspot.id : null,
+        visitedIds: this.visitedIds,
+        parallaxX: this.parallaxX,
+        parallaxY: this.parallaxY,
+        isPlaying: this.mode === 'playing'
+      });
+      if (this.prism) {
+        this.prism.render(ctx, this.worldTime, this.mode === 'playing');
+      }
+      ctx.restore();
+
+      // Screen-space G1419 Brass Periscope optical sight overlay
+      if (this.mode === 'playing' && this.periscopeActive) {
+        this.workshop.renderPeriscopeLens(
+          ctx,
+          this.pointerX,
+          this.pointerY,
+          (wx, wy) => this.worldToScreen(wx, wy),
+          this.worldTime,
+          this.hoveredHotspot
+        );
+      }
+
+      ctx.restore();
+    }
+
+    _emitHud() {
+      if (!this.cb.onHudUpdate) return;
+      this.cb.onHudUpdate({
+        hovered: this.hoveredHotspot,
+        surveyed: this.visitedIds.size,
+        total: CFG.HOTSPOTS.length,
+        resonance: this.resonance,
+        periscopeActive: this.periscopeActive,
+        lastNote: this.lastNoteLabel,
+        fps: this.currentFps,
+        prism: this.prism ? this.prism.getTelemetry() : null
+      });
+    }
+
+    _frame(timestamp) {
+      const rawDt = (timestamp - this.lastTimestamp) / 1000;
+      this.lastTimestamp = timestamp;
+      const dt = Math.min(0.05, Math.max(0.001, rawDt));
+
+      this._update(dt);
+      this._render();
+
+      // Update FPS indicator twice per second
+      this.fpsFrames++;
+      this.fpsTimer += rawDt;
+      if (this.fpsTimer >= 0.5) {
+        this.currentFps = Math.round(this.fpsFrames / this.fpsTimer);
+        this.fpsFrames = 0;
+        this.fpsTimer = 0;
+        if (this.mode === 'playing') {
+          this._emitHud();
+        }
+      }
+
+      this.rafId = global.requestAnimationFrame(this._frame);
+    }
+  }
+
+  Luthier.GameEngine = GameEngine;
+})(window);

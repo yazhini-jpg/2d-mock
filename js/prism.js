@@ -1,0 +1,462 @@
+(function (global) {
+  'use strict';
+
+  const Luthier = (global.Luthier = global.Luthier || {});
+  const CFG = Luthier.CONFIG;
+  const P = CFG.PALETTE;
+
+  const COMPASS_LABELS = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE'];
+
+  function normDeg(deg) {
+    return ((Math.round(deg) % 360) + 360) % 360;
+  }
+
+  function compassForAngle(deg) {
+    const idx = Math.round(normDeg(deg) / 45) % 8;
+    return COMPASS_LABELS[idx];
+  }
+
+  /**
+   * Phase 2: Controllable G1419 Prism Stalk.
+   * - Rotates in exact 45-degree increments (0°..315°).
+   * - Computes physically accurate 2D mirror reflection from the incoming window sunbeam.
+   * - Checks alignment with acoustic workshop targets and supports Spacebar confirmation.
+   */
+  class PrismController {
+    constructor() {
+      const pc = CFG.PRISM;
+      this.pivotX = pc.pivotX;
+      this.pivotY = pc.pivotY;
+      this.baseY = pc.baseY;
+      this.sourceX = pc.sourceX;
+      this.sourceY = pc.sourceY;
+      this.targets = pc.targets || [];
+
+      this.stepIndex = pc.initialStep || 0; // 0..7
+      this.targetDeg = this.stepIndex * 45;
+      this.displayDeg = this.targetDeg;
+
+      this.confirmPulse = 0;
+      this.lastConfirmed = null; // { deg, beamDeg, targetName }
+      this.confirmedTargets = new Set();
+      this.isHovered = false;
+
+      // Incoming unit vector (from window source to prism pivot)
+      const dx = this.pivotX - this.sourceX;
+      const dy = this.pivotY - this.sourceY;
+      const len = Math.hypot(dx, dy) || 1;
+      this.inVec = { x: dx / len, y: dy / len };
+      this.inDeg = normDeg((Math.atan2(this.inVec.y, this.inVec.x) * 180) / Math.PI);
+
+      // Computed reflection state
+      this.outVec = { x: 1, y: 0 };
+      this.outDeg = 0;
+      this.endX = this.pivotX;
+      this.endY = this.pivotY;
+      this.hitTarget = null;
+      this._recomputeReflection();
+    }
+
+    rotateSteps(deltaSteps) {
+      this.stepIndex = ((this.stepIndex + deltaSteps) % 8 + 8) % 8;
+      this.targetDeg = this.stepIndex * 45;
+      this._recomputeReflection();
+      return this.getTelemetry();
+    }
+
+    setStep(stepIndex) {
+      this.stepIndex = ((stepIndex % 8) + 8) % 8;
+      this.targetDeg = this.stepIndex * 45;
+      this._recomputeReflection();
+      return this.getTelemetry();
+    }
+
+    confirm() {
+      this.confirmPulse = 1.0;
+      const hitName = this.hitTarget ? this.hitTarget.name : null;
+      if (this.hitTarget) {
+        this.confirmedTargets.add(this.hitTarget.id);
+      }
+      this.lastConfirmed = {
+        deg: this.targetDeg,
+        beamDeg: Math.round(this.outDeg),
+        targetName: hitName
+      };
+      return this.lastConfirmed;
+    }
+
+    reset() {
+      this.stepIndex = CFG.PRISM.initialStep || 0;
+      this.targetDeg = this.stepIndex * 45;
+      this.displayDeg = this.targetDeg;
+      this.confirmPulse = 0;
+      this.lastConfirmed = null;
+      this.confirmedTargets.clear();
+      this._recomputeReflection();
+    }
+
+    hitTestPivot(wx, wy) {
+      return Math.hypot(wx - this.pivotX, wy - this.pivotY) <= 58;
+    }
+
+    _recomputeReflection() {
+      // Prism mirror surface tangent angle is targetDeg (in screen coords: 0° = right, 90° = down)
+      const rad = (this.targetDeg * Math.PI) / 180;
+      // Normal perpendicular to mirror surface
+      let nx = -Math.sin(rad);
+      let ny = Math.cos(rad);
+
+      // Flip normal so it always faces the incoming beam (dot(inVec, n) < 0)
+      let dot = this.inVec.x * nx + this.inVec.y * ny;
+      if (dot > 0) {
+        nx = -nx;
+        ny = -ny;
+        dot = -dot;
+      }
+
+      // Accurate law of reflection: r = d - 2(d · n)n
+      const rx = this.inVec.x - 2 * dot * nx;
+      const ry = this.inVec.y - 2 * dot * ny;
+      const rLen = Math.hypot(rx, ry) || 1;
+      this.outVec = { x: rx / rLen, y: ry / rLen };
+      this.outDeg = normDeg((Math.atan2(this.outVec.y, this.outVec.x) * 180) / Math.PI);
+
+      // Raycast against workshop bounds first
+      let bestT = 1600;
+      const minX = 24;
+      const maxX = CFG.WORLD_WIDTH - 24;
+      const minY = 52;
+      const maxY = CFG.WORLD_HEIGHT - 24;
+
+      if (this.outVec.x > 0.0001) bestT = Math.min(bestT, (maxX - this.pivotX) / this.outVec.x);
+      if (this.outVec.x < -0.0001) bestT = Math.min(bestT, (minX - this.pivotX) / this.outVec.x);
+      if (this.outVec.y > 0.0001) bestT = Math.min(bestT, (maxY - this.pivotY) / this.outVec.y);
+      if (this.outVec.y < -0.0001) bestT = Math.min(bestT, (minY - this.pivotY) / this.outVec.y);
+
+      // Check intersection with acoustic workshop optical targets
+      this.hitTarget = null;
+      for (const t of this.targets) {
+        const vx = t.x - this.pivotX;
+        const vy = t.y - this.pivotY;
+        const proj = vx * this.outVec.x + vy * this.outVec.y;
+        if (proj > 40 && proj < bestT) {
+          const perpSq = vx * vx + vy * vy - proj * proj;
+          if (perpSq <= t.radius * t.radius) {
+            bestT = proj;
+            this.hitTarget = t;
+          }
+        }
+      }
+
+      this.endX = this.pivotX + this.outVec.x * bestT;
+      this.endY = this.pivotY + this.outVec.y * bestT;
+    }
+
+    update(dt) {
+      // Smoothly interpolate visual display angle along shortest arc
+      let diff = this.targetDeg - this.displayDeg;
+      while (diff > 180) diff -= 360;
+      while (diff < -180) diff += 360;
+      this.displayDeg += diff * Math.min(1, dt * 14);
+
+      if (this.confirmPulse > 0) {
+        this.confirmPulse = Math.max(0, this.confirmPulse - dt * 1.8);
+      }
+    }
+
+    getTelemetry() {
+      const prismDeg = normDeg(this.targetDeg);
+      const beamDeg = normDeg(this.outDeg);
+      return {
+        prismDeg,
+        prismCompass: compassForAngle(prismDeg),
+        beamDeg,
+        beamCompass: compassForAngle(beamDeg),
+        hitTarget: this.hitTarget ? this.hitTarget.name : null,
+        confirmedCount: this.confirmedTargets.size,
+        totalTargets: this.targets.length,
+        isConfirmed: Boolean(this.lastConfirmed && this.lastConfirmed.deg === prismDeg)
+      };
+    }
+
+    render(ctx, time, isPlaying) {
+      ctx.save();
+
+      // 1) Draw light beams behind/around the prism head
+      this._drawLightBeams(ctx, time, isPlaying);
+
+      // 2) Draw telescoping brass pedestal stalk anchored to the floor
+      this._drawStalkBase(ctx);
+
+      // 3) Draw 45-degree brass protractor detent ring when playing
+      if (isPlaying) {
+        this._drawProtractorRing(ctx);
+      }
+
+      // 4) Draw rotating optical prism assembly
+      this._drawPrismHead(ctx, time);
+
+      // 5) Draw confirm shockwave pulse ring
+      if (this.confirmPulse > 0) {
+        const pr = 26 + (1 - this.confirmPulse) * 76;
+        ctx.save();
+        ctx.strokeStyle = this.hitTarget ? '#9be8ff' : P.brassBright;
+        ctx.globalAlpha = this.confirmPulse * 0.9;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(this.pivotX, this.pivotY, pr, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 6) Diegetic compact angle badge below prism pivot
+      if (isPlaying) {
+        ctx.save();
+        ctx.font = 'bold 11px "Cascadia Code", Consolas, monospace';
+        ctx.textAlign = 'center';
+        const label = `${normDeg(this.targetDeg)}° · ${compassForAngle(this.targetDeg)}`;
+        ctx.fillStyle = 'rgba(20, 12, 6, 0.82)';
+        ctx.beginPath();
+        ctx.roundRect(this.pivotX - 42, this.pivotY + 46, 84, 20, 4);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(212, 166, 86, 0.65)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = P.brassBright;
+        ctx.fillText(label, this.pivotX, this.pivotY + 60);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    _drawStalkBase(ctx) {
+      const px = this.pivotX;
+      const py = this.pivotY;
+      const by = this.baseY;
+
+      ctx.save();
+      // Floor shadow
+      ctx.fillStyle = 'rgba(14, 7, 3, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(px, by + 6, 40, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Heavy cast brass floor tripod legs
+      ctx.strokeStyle = '#5c3f18';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(px, by - 36);
+      ctx.lineTo(px - 32, by + 4);
+      ctx.moveTo(px, by - 36);
+      ctx.lineTo(px + 32, by + 4);
+      ctx.moveTo(px, by - 36);
+      ctx.lineTo(px, by + 8);
+      ctx.stroke();
+
+      // Vertical burnished brass telescoping stalk
+      const stalkGrad = ctx.createLinearGradient(px - 8, 0, px + 8, 0);
+      stalkGrad.addColorStop(0, '#6e4c17');
+      stalkGrad.addColorStop(0.35, '#f2d084');
+      stalkGrad.addColorStop(0.7, '#b58230');
+      stalkGrad.addColorStop(1, '#4f350f');
+      ctx.fillStyle = stalkGrad;
+      ctx.fillRect(px - 6, py + 24, 12, by - py - 58);
+
+      // Height lock collar rings
+      ctx.fillStyle = '#3a250d';
+      ctx.fillRect(px - 10, py + 115, 20, 9);
+      ctx.fillRect(px - 11, py + 205, 22, 10);
+      ctx.fillStyle = P.brassBright;
+      ctx.beginPath();
+      ctx.arc(px + 13, py + 119.5, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Upper yoke cradle
+      ctx.fillStyle = '#8b6120';
+      ctx.fillRect(px - 12, py + 18, 24, 12);
+
+      ctx.restore();
+    }
+
+    _drawProtractorRing(ctx) {
+      const px = this.pivotX;
+      const py = this.pivotY;
+      const R = 48;
+
+      ctx.save();
+      ctx.translate(px, py);
+
+      // Subtle dark backing ring
+      ctx.beginPath();
+      ctx.arc(0, 0, R, 0, Math.PI * 2);
+      ctx.strokeStyle = this.isHovered ? 'rgba(242, 208, 132, 0.7)' : 'rgba(212, 166, 86, 0.32)';
+      ctx.lineWidth = this.isHovered ? 2.2 : 1.4;
+      ctx.stroke();
+
+      // 8 crisp 45-degree detent ticks
+      for (let i = 0; i < 8; i++) {
+        const ang = (i * 45 * Math.PI) / 180;
+        const active = i === this.stepIndex;
+        const rIn = active ? R - 10 : R - 6;
+        const rOut = active ? R + 6 : R + 3;
+        ctx.strokeStyle = active ? '#9ee8ff' : 'rgba(242, 208, 132, 0.55)';
+        ctx.lineWidth = active ? 2.8 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang) * rIn, Math.sin(ang) * rIn);
+        ctx.lineTo(Math.cos(ang) * rOut, Math.sin(ang) * rOut);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    _drawPrismHead(ctx, time) {
+      const px = this.pivotX;
+      const py = this.pivotY;
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate((this.displayDeg * Math.PI) / 180);
+
+      // Brass rotating gimbal ring
+      ctx.fillStyle = '#3d280f';
+      ctx.beginPath();
+      ctx.arc(0, 0, 26, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = this.isHovered ? '#fff0bd' : P.brassBright;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      // Mirror / optical prism crystal blade (aligned with mirror tangent)
+      ctx.fillStyle = 'rgba(130, 224, 255, 0.34)';
+      ctx.strokeStyle = '#9ee8ff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-24, -4);
+      ctx.lineTo(24, -4);
+      ctx.lineTo(0, 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Bright silvered reflection face along the tangent axis
+      ctx.strokeStyle = '#e8f9ff';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(-25, 0);
+      ctx.lineTo(25, 0);
+      ctx.stroke();
+
+      // Center brass pivot pin
+      ctx.fillStyle = P.brassBright;
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Specular shimmer dot on prism vertex
+      ctx.fillStyle = `rgba(255, 255, 255, ${0.55 + Math.sin(time * 5) * 0.25})`;
+      ctx.beginPath();
+      ctx.arc(0, 0, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    _drawLightBeams(ctx, time, isPlaying) {
+      const shimmer = 0.85 + Math.sin(time * 4.2) * 0.12;
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+
+      // --- 1) Incoming sunlit beam from arched window to prism ---
+      ctx.strokeStyle = `rgba(255, 224, 140, ${0.22 * shimmer})`;
+      ctx.lineWidth = 16;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(this.sourceX, this.sourceY);
+      ctx.lineTo(this.pivotX, this.pivotY);
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(255, 244, 198, ${0.72 * shimmer})`;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(this.sourceX, this.sourceY);
+      ctx.lineTo(this.pivotX, this.pivotY);
+      ctx.stroke();
+
+      // --- 2) Outgoing reflected beam from prism ---
+      const beamOuter = this.hitTarget
+        ? `rgba(110, 232, 255, ${0.32 * shimmer})`
+        : `rgba(255, 212, 118, ${0.24 * shimmer})`;
+      const beamCore = this.hitTarget
+        ? `rgba(218, 250, 255, ${0.95 * shimmer})`
+        : `rgba(255, 238, 178, ${0.8 * shimmer})`;
+
+      ctx.strokeStyle = beamOuter;
+      ctx.lineWidth = 18;
+      ctx.beginPath();
+      ctx.moveTo(this.pivotX, this.pivotY);
+      ctx.lineTo(this.endX, this.endY);
+      ctx.stroke();
+
+      ctx.strokeStyle = beamCore;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(this.pivotX, this.pivotY);
+      ctx.lineTo(this.endX, this.endY);
+      ctx.stroke();
+
+      // Crisp directional arrowhead midway along reflected beam
+      const mx = this.pivotX + (this.endX - this.pivotX) * 0.48;
+      const my = this.pivotY + (this.endY - this.pivotY) * 0.48;
+      const ang = Math.atan2(this.outVec.y, this.outVec.x);
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.rotate(ang);
+      ctx.fillStyle = beamCore;
+      ctx.beginPath();
+      ctx.moveTo(10, 0);
+      ctx.lineTo(-6, -6);
+      ctx.lineTo(-3, 0);
+      ctx.lineTo(-6, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Impact flare at beam endpoint
+      const flareGrad = ctx.createRadialGradient(this.endX, this.endY, 2, this.endX, this.endY, this.hitTarget ? 38 : 20);
+      flareGrad.addColorStop(0, this.hitTarget ? 'rgba(205, 250, 255, 0.92)' : 'rgba(255, 235, 170, 0.72)');
+      flareGrad.addColorStop(1, 'rgba(255, 220, 120, 0)');
+      ctx.fillStyle = flareGrad;
+      ctx.beginPath();
+      ctx.arc(this.endX, this.endY, this.hitTarget ? 38 : 20, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bright glint at the prism mirror reflection point
+      const glint = ctx.createRadialGradient(this.pivotX, this.pivotY, 2, this.pivotX, this.pivotY, 28);
+      glint.addColorStop(0, 'rgba(255, 255, 235, 0.92)');
+      glint.addColorStop(1, 'rgba(255, 220, 120, 0)');
+      ctx.fillStyle = glint;
+      ctx.beginPath();
+      ctx.arc(this.pivotX, this.pivotY, 28, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+
+      // Target lock ring around illuminated acoustic target
+      if (isPlaying && this.hitTarget) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(154, 232, 255, 0.9)';
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.arc(this.hitTarget.x, this.hitTarget.y, this.hitTarget.radius * 0.75 + Math.sin(time * 5) * 3, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
+  Luthier.PrismController = PrismController;
+})(window);

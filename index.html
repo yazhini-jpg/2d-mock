@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>G1419: Luthier Periscope — Level 1: Acoustic Workshop</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="game-shell" class="game-shell state-menu" aria-label="G1419: Luthier Periscope Game Viewport">
+    <!-- Full-viewport responsive 2D HTML5 Canvas -->
+    <canvas id="workshop-canvas" tabindex="0" aria-label="Acoustic Workshop 2D Canvas"></canvas>
+
+    <!-- Subtle warm vignette framing -->
+    <div class="viewport-vignette" aria-hidden="true"></div>
+
+    <!-- MAIN MENU OVERLAY (floats cleanly over live animated workshop) -->
+    <section id="main-menu" class="overlay-screen" aria-labelledby="game-title">
+      <div class="menu-card">
+        <div class="brass-corner tl" aria-hidden="true"></div>
+        <div class="brass-corner tr" aria-hidden="true"></div>
+        <div class="brass-corner bl" aria-hidden="true"></div>
+        <div class="brass-corner br" aria-hidden="true"></div>
+
+        <p class="menu-eyebrow">
+          <span class="eyebrow-rule"></span>
+          <span>MODEL G1419 &middot; PHASE 2</span>
+          <span class="eyebrow-rule"></span>
+        </p>
+
+        <h1 id="game-title" class="menu-title">
+          <span class="title-code">G1419:</span>
+          <span class="title-main">Luthier Periscope</span>
+        </h1>
+
+        <p class="menu-subtitle">Level 1 &mdash; Acoustic Workshop</p>
+
+        <div class="menu-divider" aria-hidden="true">
+          <span class="divider-dot"></span>
+        </div>
+
+        <p class="menu-description">
+          Step inside the sunlit workshop. Inspect handcrafted soundboards,
+          pluck resonant strings, and calibrate the brass periscope lens.
+        </p>
+
+        <div class="menu-actions">
+          <button id="btn-start" class="btn-primary" type="button">
+            <span class="btn-icon" aria-hidden="true">&#9654;</span>
+            <span>Enter Workshop</span>
+          </button>
+          <button id="btn-controls" class="btn-secondary" type="button" aria-expanded="false" aria-controls="controls-panel">
+            Controls &amp; Info
+          </button>
+        </div>
+
+        <div id="controls-panel" class="controls-panel" hidden>
+          <div class="control-row">
+            <kbd>&larr;</kbd> / <kbd>&rarr;</kbd> or <kbd>Wheel</kbd>
+            <span>Rotate prism stalk in 45&deg; increments</span>
+          </div>
+          <div class="control-row">
+            <kbd>Space</kbd>
+            <span>Confirm prism orientation</span>
+          </div>
+          <div class="control-row">
+            <kbd>Click</kbd>
+            <span>Rotate prism or pluck instrument</span>
+          </div>
+          <div class="control-row">
+            <kbd>E</kbd> / <kbd>Tab</kbd>
+            <span>Toggle brass periscope inspection lens</span>
+          </div>
+          <div class="control-row">
+            <kbd>M</kbd>
+            <span>Toggle acoustic sound</span>
+          </div>
+          <div class="control-row">
+            <kbd>Esc</kbd> / <kbd>P</kbd>
+            <span>Pause menu</span>
+          </div>
+        </div>
+
+        <p class="menu-footer">HTML5 Canvas &middot; Foundation Build 0.1</p>
+      </div>
+    </section>
+
+    <!-- ACTIVE GAMEPLAY HUD -->
+    <header id="hud" class="hud" aria-label="Workshop HUD" hidden>
+      <!-- Top Left: Level & Workshop Identity -->
+      <div class="hud-cluster hud-left">
+        <div class="hud-plaque">
+          <span class="hud-kicker">G1419 &middot; LEVEL 1</span>
+          <span class="hud-title">Acoustic Workshop</span>
+        </div>
+
+        <div class="hud-meter-card" title="Acoustic resonance calibration">
+          <div class="hud-meter-header">
+            <span class="hud-label">RESONANCE</span>
+            <span id="hud-resonance-value" class="hud-value">0%</span>
+          </div>
+          <div class="hud-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="hud-resonance-bar-wrap">
+            <div id="hud-resonance-fill" class="hud-bar-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Center: Contextual inspection banner -->
+      <div id="hud-inspect-chip" class="hud-inspect-chip" aria-live="polite">
+        <span class="chip-dot" aria-hidden="true"></span>
+        <span id="hud-inspect-text">Move cursor to survey the workshop</span>
+      </div>
+
+      <!-- Top Right: Stats & Utility Controls -->
+      <div class="hud-cluster hud-right">
+        <div class="hud-stat-pill" title="Unique stations inspected">
+          <span class="hud-stat-label">SURVEYED</span>
+          <span id="hud-inspected-count" class="hud-stat-value">0 / 7</span>
+        </div>
+
+        <div class="hud-stat-pill hud-stat-mono" title="Frame rate">
+          <span class="hud-stat-label">FPS</span>
+          <span id="hud-fps" class="hud-stat-value">60</span>
+        </div>
+
+        <button id="btn-periscope" class="hud-icon-btn" type="button" title="Toggle Periscope Lens (E)" aria-pressed="false">
+          <span aria-hidden="true">&#9678;</span>
+          <span class="hud-btn-text">Periscope</span>
+        </button>
+
+        <button id="btn-audio" class="hud-icon-btn" type="button" title="Toggle Sound (M)" aria-pressed="true">
+          <span id="audio-icon" aria-hidden="true">&#9834;</span>
+        </button>
+
+        <button id="btn-pause" class="hud-icon-btn" type="button" title="Pause (Esc)">
+          <span aria-hidden="true">&#10074;&#10074;</span>
+        </button>
+      </div>
+
+      <!-- Bottom slim status ribbon + Phase 2 Prism Telemetry -->
+      <div class="hud-prism-panel" aria-label="Prism orientation and beam telemetry">
+        <div class="prism-readouts">
+          <div class="prism-metric">
+            <span class="prism-label">PRISM</span>
+            <span id="hud-prism-angle" class="prism-val">45&deg; &middot; SE</span>
+          </div>
+          <div class="prism-sep" aria-hidden="true"></div>
+          <div class="prism-metric">
+            <span class="prism-label">BEAM OUT</span>
+            <span id="hud-beam-dir" class="prism-val">90&deg; &middot; S</span>
+          </div>
+        </div>
+        <div class="prism-controls">
+          <button id="btn-prism-ccw" class="hud-mini-btn" type="button" title="Rotate -45° (Left Arrow)">&larr; -45&deg;</button>
+          <button id="btn-prism-cw" class="hud-mini-btn" type="button" title="Rotate +45° (Right Arrow)">+45&deg; &rarr;</button>
+          <button id="btn-prism-confirm" class="hud-mini-btn hud-mini-confirm" type="button" title="Confirm Orientation (Space)">Confirm</button>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="hud-hint-bar">
+          <span><strong>&larr;/&rarr;</strong> rotate 45&deg;</span>
+          <span class="hint-sep">&middot;</span>
+          <span><strong>Space</strong> confirm</span>
+          <span class="hint-sep">&middot;</span>
+          <span><strong>Wheel</strong> adjust</span>
+          <span class="hint-sep">&middot;</span>
+          <span><strong>E</strong> lens</span>
+          <span class="hint-sep">&middot;</span>
+          <span id="hud-note-readout" class="note-readout">Ready</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- PAUSE MENU OVERLAY -->
+    <section id="pause-menu" class="overlay-screen overlay-pause" aria-labelledby="pause-title" hidden>
+      <div class="menu-card pause-card">
+        <div class="brass-corner tl" aria-hidden="true"></div>
+        <div class="brass-corner tr" aria-hidden="true"></div>
+        <div class="brass-corner bl" aria-hidden="true"></div>
+        <div class="brass-corner br" aria-hidden="true"></div>
+
+        <p class="menu-eyebrow">
+          <span class="eyebrow-rule"></span>
+          <span>WORKSHOP PAUSED</span>
+          <span class="eyebrow-rule"></span>
+        </p>
+        <h2 id="pause-title" class="pause-title">G1419: Luthier Periscope</h2>
+        <p class="menu-subtitle">Level 1 &mdash; Acoustic Workshop</p>
+
+        <div class="pause-stats">
+          <div class="pause-stat">
+            <span class="pause-stat-label">Stations Surveyed</span>
+            <span id="pause-surveyed" class="pause-stat-val">0 / 7</span>
+          </div>
+          <div class="pause-stat">
+            <span class="pause-stat-label">Workshop Time</span>
+            <span id="pause-time" class="pause-stat-val">00:00</span>
+          </div>
+        </div>
+
+        <div class="menu-actions pause-actions">
+          <button id="btn-resume" class="btn-primary" type="button">Resume Workshop</button>
+          <button id="btn-reset" class="btn-secondary" type="button">Reset Survey</button>
+          <button id="btn-to-menu" class="btn-ghost" type="button">Main Menu</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Ordered classic scripts for full file:// and http:// compatibility -->
+  <script src="js/config.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/prism.js"></script>
+  <script src="js/workshop.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
