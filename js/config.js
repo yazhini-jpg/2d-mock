@@ -145,10 +145,10 @@
           { id: 'P4', label: 'Sec IV', x: 1140, y: 368 }
         ],
         sentries: [
-          { startX: 380, minX: 310, maxX: 500, y: 292, speed: 78, radius: 22, dir: 1 },
-          { startX: 680, minX: 560, maxX: 770, y: 486, speed: 82, radius: 22, dir: -1 },
-          { startX: 920, minX: 810, maxX: 1020, y: 292, speed: 84, radius: 22, dir: 1 },
-          { startX: 1160, minX: 1060, maxX: 1260, y: 486, speed: 86, radius: 22, dir: -1 }
+          { startX: 380, minX: 310, maxX: 500, y: 292, speed: 78, radius: 22, dir: 1, syncPeriod: 8, syncWindow: 2.2, syncOffset: 0 },
+          { startX: 680, minX: 560, maxX: 770, y: 486, speed: 82, radius: 22, dir: -1, syncPeriod: 8, syncWindow: 2.2, syncOffset: 0 },
+          { startX: 920, minX: 810, maxX: 1020, y: 292, speed: 84, radius: 22, dir: 1, syncPeriod: 8, syncWindow: 2.2, syncOffset: 0 },
+          { startX: 1160, minX: 1060, maxX: 1260, y: 486, speed: 86, radius: 22, dir: -1, syncPeriod: 8, syncWindow: 2.2, syncOffset: 0 }
         ],
         obstacles: [
           { id: 'dissonance_gate_1', name: 'Dissonance Baffle I', x: 520, y: 340, w: 34, h: 76, thermalSensitive: true },

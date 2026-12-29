@@ -23,6 +23,11 @@
       this.dir = sc.dir || 1; // 1 = right, -1 = left
       this.pauseTimer = 0;
       this.isBlockingBeam = false;
+      // Phase 15: Synchronized patrol window
+      this.syncPeriod = sc.syncPeriod || 0;
+      this.syncWindow = sc.syncWindow || 0;
+      this.syncTimer = sc.syncOffset || 0;
+      this.inSafeWindow = false;
     }
 
     reset() {
@@ -32,9 +37,19 @@
       this.dir = sc.dir || 1;
       this.pauseTimer = 0;
       this.isBlockingBeam = false;
+      this.syncTimer = sc.syncOffset || 0;
+      this.inSafeWindow = false;
     }
 
     update(dt) {
+      if (this.syncPeriod > 0) {
+        this.syncTimer = (this.syncTimer + dt) % this.syncPeriod;
+        this.inSafeWindow = this.syncTimer >= (this.syncPeriod - this.syncWindow);
+        if (this.inSafeWindow) {
+          return; // Synchronized pause creates a temporary safe window
+        }
+      }
+
       if (this.pauseTimer > 0) {
         this.pauseTimer = Math.max(0, this.pauseTimer - dt);
         return;
@@ -145,13 +160,33 @@
       ctx.arc(eyeX, -4, 24, 0, Math.PI * 2);
       ctx.fill();
 
-      // Alert ring when blocking beam
+      // Alert ring when blocking beam, or cyan/green ring during synchronized safe window
       if (this.isBlockingBeam && isPlaying) {
         ctx.strokeStyle = 'rgba(255, 107, 107, 0.9)';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(0, 0, this.radius + 4 + Math.sin(time * 10) * 2, 0, Math.PI * 2);
         ctx.stroke();
+      } else if (this.inSafeWindow && isPlaying) {
+        ctx.strokeStyle = 'rgba(110, 231, 135, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.arc(0, 0, this.radius + 4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Movement direction chevron indicator above sentry
+      if (isPlaying && !this.inSafeWindow) {
+        ctx.fillStyle = 'rgba(242, 208, 132, 0.8)';
+        ctx.beginPath();
+        const cx = this.dir * 12;
+        ctx.moveTo(cx + this.dir * 6, -28);
+        ctx.lineTo(cx - this.dir * 2, -32);
+        ctx.lineTo(cx - this.dir * 2, -24);
+        ctx.closePath();
+        ctx.fill();
       }
 
       ctx.restore();
