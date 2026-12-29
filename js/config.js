@@ -117,14 +117,15 @@
           { id: 'P3', label: 'East', x: 1050, y: 368 }
         ],
         sentries: [
-          { startX: 430, minX: 340, maxX: 760, y: 292, speed: 74, radius: 24, dir: 1 },
-          { startX: 1120, minX: 840, maxX: 1220, y: 492, speed: 78, radius: 25, dir: -1 }
+          { startX: 430, minX: 340, maxX: 620, y: 292, speed: 68, radius: 22, dir: 1 },
+          { startX: 780, minX: 660, maxX: 910, y: 420, speed: 62, radius: 22, dir: -1 },
+          { startX: 1120, minX: 950, maxX: 1220, y: 492, speed: 74, radius: 24, dir: -1 }
         ],
         obstacles: [
-          { id: 'west_gate', name: 'Resin Baffle Gate', x: 460, y: 350, w: 36, h: 72, thermalSensitive: true },
+          { id: 'west_gate', name: 'Resin Baffle Gate', x: 460, y: 350, w: 36, h: 72, thermalSensitive: true, activePhase: 'expansion' },
           { id: 'center_narrow_top', name: 'Spruce Thermal Shutter', x: 740, y: 248, w: 42, h: 64, thermalSensitive: true },
-          { id: 'center_narrow_bot', name: 'Varnish Narrowing Block', x: 740, y: 430, w: 42, h: 64, thermalSensitive: true },
-          { id: 'east_gate', name: 'Maple Chamber Divider', x: 960, y: 350, w: 36, h: 72, thermalSensitive: true }
+          { id: 'moving_baffle', name: 'Moving Acoustic Baffle', x: 840, y: 290, w: 38, h: 46, moving: true, baseX: 840, ampX: 65, speed: 1.4 },
+          { id: 'east_gate', name: 'Maple Chamber Divider', x: 960, y: 350, w: 36, h: 72, thermalSensitive: true, activePhase: 'contraction' }
         ],
         corridors: [
           { id: 'corridor_west_chamber', name: 'West Chamber Corridor', x1: 560, y1: 368, x2: 478, y2: 514, targetId: 'guitar' },

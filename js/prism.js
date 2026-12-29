@@ -243,9 +243,10 @@
       }
       bestT = targetT;
 
-      // Check intersection with bench obstacles (thermally expanded/contracted)
+      // Check intersection with bench obstacles (thermally expanded/contracted + moving + phase-gated)
       const expandPad = this.thermalPhase === 'expansion' ? 14 : -4;
       for (const obs of this.obstacles) {
+        if (obs.activePhase && obs.activePhase !== this.thermalPhase) continue;
         const adjObs = {
           x: obs.x - expandPad * 0.5,
           y: obs.y - expandPad * 0.5,
@@ -344,7 +345,15 @@
     }
 
     update(dt) {
-      // Re-evaluate beam collision continuously as the sentry patrols
+      // Animate moving acoustic obstacles
+      this._animTime = (this._animTime || 0) + dt;
+      for (const obs of this.obstacles) {
+        if (obs.moving && obs.baseX !== undefined) {
+          obs.x = obs.baseX + Math.sin(this._animTime * (obs.speed || 1.2)) * (obs.ampX || 50);
+        }
+      }
+
+      // Re-evaluate beam collision continuously as sentries & obstacles move
       this._recomputeReflection();
 
       // Smoothly interpolate visual display angle along shortest arc

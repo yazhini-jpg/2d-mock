@@ -259,8 +259,9 @@
       ctx.fillText('CENTRAL CORE', 735, 155);
       ctx.fillText('EAST CHAMBER', 1030, 155);
 
-      // Draw temperature-sensitive narrow passage gates
+      // Draw temperature-sensitive narrow passage gates & moving acoustic obstacles
       for (const obs of lvl3.obstacles) {
+        if (obs.activePhase && obs.activePhase !== thermalPhase) continue;
         const ox = obs.x - expandPad * 0.5;
         const oy = obs.y - expandPad * 0.5;
         const ow = Math.max(12, obs.w + expandPad);
