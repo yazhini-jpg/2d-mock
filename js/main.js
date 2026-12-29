@@ -100,15 +100,18 @@
           pauseSurveyed.textContent = `${stats.surveyed} / ${stats.total}`;
           pauseTime.textContent = formatTime(stats.elapsed);
         } else if (mode === 'victory' && stats) {
+          const isL4 = stats.levelId === 4;
           const isL3 = stats.levelId === 3;
           const isL2 = stats.levelId === 2;
-          victoryEyebrow.textContent = isL3 ? 'LEVEL 3 COMPLETE' : isL2 ? 'LEVEL 2 COMPLETE' : 'LEVEL 1 COMPLETE';
-          victorySubtitle.textContent = isL3
-            ? 'All 3 chambers, thermal gates & sentries mastered'
-            : isL2
-              ? 'Dual-lane corridors & both sentries cleared'
-              : 'Safe corridor aligned & Guitar Soundhole calibrated';
-          btnNextLevel.textContent = isL3 ? 'Play Level 1' : 'Next Level';
+          victoryEyebrow.textContent = isL4 ? 'LEVEL 4 COMPLETE' : isL3 ? 'LEVEL 3 COMPLETE' : isL2 ? 'LEVEL 2 COMPLETE' : 'LEVEL 1 COMPLETE';
+          victorySubtitle.textContent = isL4
+            ? 'All 4 dissonance sections, sentries & tension mastered'
+            : isL3
+              ? 'All 3 chambers, thermal gates & sentries mastered'
+              : isL2
+                ? 'Dual-lane corridors & both sentries cleared'
+                : 'Safe corridor aligned & Guitar Soundhole calibrated';
+          btnNextLevel.textContent = isL4 ? 'Play Level 1' : 'Next Level';
           victoryTime.textContent = formatTime(stats.elapsed);
           victorySurveyed.textContent = `${stats.surveyed} / ${stats.total}`;
         } else if (mode === 'failure' && stats) {
