@@ -21,8 +21,9 @@
         this.prism.setSentry(this.sentry);
       }
 
-      // Game states: 'menu' | 'playing' | 'paused'
+      // Game states: 'menu' | 'playing' | 'paused' | 'victory' | 'failure'
       this.mode = 'menu';
+      this.failureReason = '';
 
       // Canvas viewport metrics (CSS px)
       this.viewW = 1280;
@@ -130,7 +131,9 @@
         this.cb.onModeChange(nextMode, {
           surveyed: this.visitedIds.size,
           total: CFG.HOTSPOTS.length,
-          elapsed: this.elapsedPlaying
+          elapsed: this.elapsedPlaying,
+          failureReason: this.failureReason,
+          prism: this.prism ? this.prism.getTelemetry() : null
         });
       }
       this._emitHud();
@@ -167,14 +170,20 @@
       if (this.prism.routeStatus === 'blocked') {
         this.audio.playBrassClick(false);
         this.lastNoteLabel = 'BLOCKED';
-      } else if (res.targetName) {
+        this.failureReason = `Beam intercepted by ${this.prism.blockedBy || 'obstacle'}.`;
+        this.setMode('failure');
+        return;
+      }
+      if (this.prism.routeStatus === 'safe' && this.prism.hitTarget && this.prism.hitTarget.id === 'guitar') {
         this.audio.playTuningFork(523.25);
         this.lastNoteLabel = 'SAFE LOCK';
+        this.resonance = 100;
         this.workshop.triggerAcousticRipple(this.prism.endX, this.prism.endY, 'periscope');
-      } else {
-        this.audio.playBrassClick(true);
-        this.lastNoteLabel = `SET ${res.deg}°`;
+        this.setMode('victory');
+        return;
       }
+      this.audio.playBrassClick(true);
+      this.lastNoteLabel = `SET ${res.deg}°`;
       this._emitHud();
     }
 
@@ -373,8 +382,8 @@
     }
 
     _update(dt) {
-      // Advance ambient workshop animation even on menu (live animated background!)
-      if (this.mode !== 'paused') {
+      // Advance ambient workshop animation on menu and playing
+      if (this.mode === 'menu' || this.mode === 'playing') {
         this.worldTime += dt;
         this.workshop.update(dt);
         if (this.sentry) this.sentry.update(dt);

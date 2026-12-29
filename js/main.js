@@ -15,6 +15,8 @@
     const canvas = document.getElementById('workshop-canvas');
     const mainMenu = document.getElementById('main-menu');
     const pauseMenu = document.getElementById('pause-menu');
+    const victoryMenu = document.getElementById('victory-menu');
+    const failureMenu = document.getElementById('failure-menu');
     const hud = document.getElementById('hud');
 
     // Menu buttons & panels
@@ -22,12 +24,22 @@
     const btnControls = document.getElementById('btn-controls');
     const controlsPanel = document.getElementById('controls-panel');
 
-    // Pause buttons & stats
+    // Pause, Victory & Failure buttons & stats
     const btnResume = document.getElementById('btn-resume');
     const btnReset = document.getElementById('btn-reset');
     const btnToMenu = document.getElementById('btn-to-menu');
     const pauseSurveyed = document.getElementById('pause-surveyed');
     const pauseTime = document.getElementById('pause-time');
+
+    const victoryTime = document.getElementById('victory-time');
+    const victorySurveyed = document.getElementById('victory-surveyed');
+    const btnNextLevel = document.getElementById('btn-next-level');
+    const btnVictoryRestart = document.getElementById('btn-victory-restart');
+    const btnVictoryMenu = document.getElementById('btn-victory-menu');
+
+    const failureReason = document.getElementById('failure-reason');
+    const btnFailureRestart = document.getElementById('btn-failure-restart');
+    const btnFailureMenu = document.getElementById('btn-failure-menu');
 
     // HUD elements
     const hudResonanceValue = document.getElementById('hud-resonance-value');
@@ -55,16 +67,23 @@
 
     const engine = new Luthier.GameEngine(canvas, workshop, audio, {
       onModeChange(mode, stats) {
-        shell.classList.remove('state-menu', 'state-playing', 'state-paused');
+        shell.classList.remove('state-menu', 'state-playing', 'state-paused', 'state-victory', 'state-failure');
         shell.classList.add(`state-${mode}`);
 
         mainMenu.hidden = mode !== 'menu';
         hud.hidden = mode === 'menu';
         pauseMenu.hidden = mode !== 'paused';
+        victoryMenu.hidden = mode !== 'victory';
+        failureMenu.hidden = mode !== 'failure';
 
         if (mode === 'paused' && stats) {
           pauseSurveyed.textContent = `${stats.surveyed} / ${stats.total}`;
           pauseTime.textContent = formatTime(stats.elapsed);
+        } else if (mode === 'victory' && stats) {
+          victoryTime.textContent = formatTime(stats.elapsed);
+          victorySurveyed.textContent = `${stats.surveyed} / ${stats.total}`;
+        } else if (mode === 'failure' && stats) {
+          failureReason.textContent = stats.failureReason || 'Beam intercepted before reaching target.';
         }
       },
 
@@ -87,20 +106,24 @@
           hudBeamDir.textContent = `${data.prism.beamDeg}° · ${data.prism.beamCompass}`;
           hudBeamDir.classList.toggle('is-hit', data.prism.routeStatus === 'safe');
           hudBeamDir.classList.toggle('is-blocked', data.prism.routeStatus === 'blocked');
+
+          // Objective progress: 50% when aligned on Guitar Soundhole, 100% on Victory
+          const objPct = data.prism.routeStatus === 'safe' && data.prism.hitTarget === 'Guitar Soundhole' ? 50 : data.resonance;
+          hudResonanceValue.textContent = `${objPct}%`;
+          hudResonanceFill.style.width = `${objPct}%`;
+          hudResonanceWrap.setAttribute('aria-valuenow', String(objPct));
         }
 
         if (data.hovered) {
           hudInspectText.textContent = `${data.hovered.name} — ${data.hovered.detail}`;
         } else if (data.prism && data.prism.routeStatus === 'blocked') {
-          hudInspectText.textContent = `Route BLOCKED by ${data.prism.blockedBy} · Rotate prism (←/→)`;
-        } else if (data.prism && data.prism.hitTarget) {
-          hudInspectText.textContent = `SAFE route to ${data.prism.hitTarget} · Press Space to confirm`;
-        } else if (data.surveyed === data.total && data.total > 0) {
-          hudInspectText.textContent = 'Workshop survey complete · Press E for periscope view';
+          hudInspectText.textContent = `BLOCKED by ${data.prism.blockedBy} · Wait or rotate prism (←/→)`;
+        } else if (data.prism && data.prism.hitTarget === 'Guitar Soundhole') {
+          hudInspectText.textContent = `SAFE corridor aligned! Press Space to confirm & complete Level 1`;
         } else if (data.periscopeActive) {
           hudInspectText.textContent = 'Periscope active · Sweep across instruments to inspect bracing';
         } else {
-          hudInspectText.textContent = 'Rotate prism (←/→) to steer light beam through safe corridors';
+          hudInspectText.textContent = 'Objective: Steer beam through Safe Corridor to Guitar Soundhole (←/→)';
         }
       }
     }, prism, sentry);
@@ -115,11 +138,22 @@
     });
 
     btnResume.addEventListener('click', () => engine.setMode('playing'));
-    btnReset.addEventListener('click', () => {
+    const restartLevel = () => {
       engine.resetSurvey();
       engine.setMode('playing');
-    });
+    };
+    btnReset.addEventListener('click', restartLevel);
     btnToMenu.addEventListener('click', () => engine.setMode('menu'));
+
+    btnVictoryRestart.addEventListener('click', restartLevel);
+    btnVictoryMenu.addEventListener('click', () => engine.setMode('menu'));
+    btnNextLevel.addEventListener('click', () => {
+      hudInspectText.textContent = 'Level 2 (Varnish Vault) coming soon — Restarting Level 1!';
+      restartLevel();
+    });
+
+    btnFailureRestart.addEventListener('click', restartLevel);
+    btnFailureMenu.addEventListener('click', () => engine.setMode('menu'));
 
     btnPeriscope.addEventListener('click', () => engine.togglePeriscope());
     btnAudio.addEventListener('click', () => engine.toggleAudio());

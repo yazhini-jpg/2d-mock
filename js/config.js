@@ -54,28 +54,14 @@
       { id: 'brush_crock', name: 'Ceramic Brush Crock', x: 1256, y: 454, w: 38, h: 58 }
     ],
 
-    // Phase 3: Safe optical corridors across the workshop benches
+    // Phase 4: Finalized single safe optical corridor across the primary workbench
     SAFE_CORRIDORS: [
       {
         id: 'corridor_west',
-        name: 'Primary Bench Corridor',
+        name: 'Primary Bench Safe Corridor',
         x1: 816, y1: 368,
         x2: 478, y2: 514,
         targetId: 'guitar'
-      },
-      {
-        id: 'corridor_east',
-        name: 'Finishing Bench Corridor',
-        x1: 816, y1: 368,
-        x2: 1035, y2: 514,
-        targetId: 'violin_mold'
-      },
-      {
-        id: 'corridor_upper',
-        name: 'Blueprint & Rail Corridor',
-        x1: 816, y1: 368,
-        x2: 676, y2: 202,
-        targetId: 'blueprints'
       }
     ],
 

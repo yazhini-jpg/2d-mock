@@ -24,7 +24,7 @@
 
         <p class="menu-eyebrow">
           <span class="eyebrow-rule"></span>
-          <span>MODEL G1419 &middot; PHASE 3</span>
+          <span>MODEL G1419 &middot; LEVEL 1</span>
           <span class="eyebrow-rule"></span>
         </p>
 
@@ -94,9 +94,9 @@
           <span class="hud-title">Acoustic Workshop</span>
         </div>
 
-        <div class="hud-meter-card" title="Acoustic resonance calibration">
+        <div class="hud-meter-card" title="Level 1 Objective Progress">
           <div class="hud-meter-header">
-            <span class="hud-label">RESONANCE</span>
+            <span class="hud-label">OBJECTIVE</span>
             <span id="hud-resonance-value" class="hud-value">0%</span>
           </div>
           <div class="hud-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="hud-resonance-bar-wrap">
@@ -201,8 +201,66 @@
 
         <div class="menu-actions pause-actions">
           <button id="btn-resume" class="btn-primary" type="button">Resume Workshop</button>
-          <button id="btn-reset" class="btn-secondary" type="button">Reset Survey</button>
+          <button id="btn-reset" class="btn-secondary" type="button">Restart Level</button>
           <button id="btn-to-menu" class="btn-ghost" type="button">Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VICTORY SCREEN OVERLAY -->
+    <section id="victory-menu" class="overlay-screen overlay-pause" aria-labelledby="victory-title" hidden>
+      <div class="menu-card pause-card outcome-card outcome-victory">
+        <div class="brass-corner tl" aria-hidden="true"></div>
+        <div class="brass-corner tr" aria-hidden="true"></div>
+        <div class="brass-corner bl" aria-hidden="true"></div>
+        <div class="brass-corner br" aria-hidden="true"></div>
+
+        <p class="menu-eyebrow">
+          <span class="eyebrow-rule"></span>
+          <span>LEVEL 1 COMPLETE</span>
+          <span class="eyebrow-rule"></span>
+        </p>
+        <h2 id="victory-title" class="pause-title outcome-heading-victory">Acoustic Resonance Locked</h2>
+        <p class="menu-subtitle">Safe corridor aligned &amp; Guitar Soundhole calibrated</p>
+
+        <div class="pause-stats">
+          <div class="pause-stat">
+            <span class="pause-stat-label">Completion Time</span>
+            <span id="victory-time" class="pause-stat-val">00:00</span>
+          </div>
+          <div class="pause-stat">
+            <span class="pause-stat-label">Stations Surveyed</span>
+            <span id="victory-surveyed" class="pause-stat-val">0 / 7</span>
+          </div>
+        </div>
+
+        <div class="menu-actions pause-actions">
+          <button id="btn-next-level" class="btn-primary" type="button">Next Level</button>
+          <button id="btn-victory-restart" class="btn-secondary" type="button">Restart Level</button>
+          <button id="btn-victory-menu" class="btn-ghost" type="button">Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAILURE SCREEN OVERLAY -->
+    <section id="failure-menu" class="overlay-screen overlay-pause" aria-labelledby="failure-title" hidden>
+      <div class="menu-card pause-card outcome-card outcome-failure">
+        <div class="brass-corner tl" aria-hidden="true"></div>
+        <div class="brass-corner tr" aria-hidden="true"></div>
+        <div class="brass-corner bl" aria-hidden="true"></div>
+        <div class="brass-corner br" aria-hidden="true"></div>
+
+        <p class="menu-eyebrow">
+          <span class="eyebrow-rule"></span>
+          <span>ROUTE BLOCKED</span>
+          <span class="eyebrow-rule"></span>
+        </p>
+        <h2 id="failure-title" class="pause-title outcome-heading-failure">Optical Lock Failed</h2>
+        <p id="failure-reason" class="menu-subtitle">Beam intercepted before reaching target</p>
+
+        <div class="menu-actions pause-actions" style="margin-top: 20px;">
+          <button id="btn-failure-restart" class="btn-primary" type="button">Restart Level</button>
+          <button id="btn-failure-menu" class="btn-ghost" type="button">Main Menu</button>
         </div>
       </div>
     </section>
