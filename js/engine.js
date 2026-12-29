@@ -246,6 +246,22 @@
           this._emitHud();
           return;
         }
+        if (this.levelId === 5 && ['guitar', 'blueprints', 'violin_mold', 'periscope', 'hanging_violins'].includes(this.prism.hitTarget.id)) {
+          this.audio.playTuningFork(523.25);
+          this.workshop.triggerAcousticRipple(this.prism.endX, this.prism.endY, 'periscope');
+          const confirmed = this.prism.confirmedTargets;
+          const count = ['guitar', 'blueprints', 'violin_mold', 'periscope', 'hanging_violins'].filter(id => confirmed.has(id)).length;
+          if (count >= 5) {
+            this.lastNoteLabel = '5/5 LOCKED';
+            this.resonance = 100;
+            this.setMode('victory');
+            return;
+          }
+          this.lastNoteLabel = `${count}/5 LOCKED`;
+          this.resonance = Math.round((count / 5) * 100);
+          this._emitHud();
+          return;
+        }
       }
       this.audio.playBrassClick(true);
       this.lastNoteLabel = `SET ${res.deg}°`;
