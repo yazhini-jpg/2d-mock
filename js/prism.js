@@ -54,6 +54,9 @@
       this.thermalPhase = 'contraction';
       this.prismPositions = [{ id: 'P2', label: 'Center', x: pc.pivotX, y: pc.pivotY }];
       this.prismPosIndex = 0;
+      // Phase 10: Independent orientations per prism
+      this.prismSteps = [pc.initialStep || 0];
+      this.beamSegments = [];
 
       this.stepIndex = pc.initialStep || 0; // 0..7
       this.targetDeg = this.stepIndex * 45;
@@ -96,14 +99,18 @@
       if (Array.isArray(positions) && positions.length > 0) {
         this.prismPositions = positions;
         this.prismPosIndex = 0;
+        this.prismSteps = positions.map((_, idx) => (idx === 0 ? 0 : idx === 1 ? 2 : 1));
         this.pivotX = positions[0].x;
         this.pivotY = positions[0].y;
       } else {
         this.prismPositions = [{ id: 'P2', label: 'Center', x: CFG.PRISM.pivotX, y: CFG.PRISM.pivotY }];
         this.prismPosIndex = 0;
+        this.prismSteps = [CFG.PRISM.initialStep || 0];
         this.pivotX = CFG.PRISM.pivotX;
         this.pivotY = CFG.PRISM.pivotY;
       }
+      this.stepIndex = this.prismSteps[this.prismPosIndex];
+      this.targetDeg = this.stepIndex * 45;
       this._updateInVec();
       this._recomputeReflection();
     }
@@ -113,6 +120,9 @@
       this.prismPosIndex = idx;
       this.pivotX = this.prismPositions[idx].x;
       this.pivotY = this.prismPositions[idx].y;
+      this.stepIndex = this.prismSteps[idx];
+      this.targetDeg = this.stepIndex * 45;
+      this.displayDeg = this.targetDeg;
       this._updateInVec();
       this._recomputeReflection();
     }
@@ -138,6 +148,7 @@
 
     rotateSteps(deltaSteps) {
       this.stepIndex = ((this.stepIndex + deltaSteps) % 8 + 8) % 8;
+      this.prismSteps[this.prismPosIndex] = this.stepIndex;
       this.targetDeg = this.stepIndex * 45;
       this._recomputeReflection();
       return this.getTelemetry();
@@ -145,6 +156,7 @@
 
     setStep(stepIndex) {
       this.stepIndex = ((stepIndex % 8) + 8) % 8;
+      this.prismSteps[this.prismPosIndex] = this.stepIndex;
       this.targetDeg = this.stepIndex * 45;
       this._recomputeReflection();
       return this.getTelemetry();
@@ -269,6 +281,64 @@
         this.routeStatus = 'open';
       }
 
+      // Phase 10: Multi-bounce reflection chain across independent prisms
+      this.beamSegments = [];
+      let curX = this.pivotX;
+      let curY = this.pivotY;
+      let curVec = { x: this.outVec.x, y: this.outVec.y };
+      const visitedPrisms = new Set([this.prismPosIndex]);
+
+      for (let bounce = 0; bounce < 3; bounce++) {
+        let segBestT = 1600;
+        const minX = 24, maxX = CFG.WORLD_WIDTH - 24, minY = 52, maxY = CFG.WORLD_HEIGHT - 24;
+        if (curVec.x > 0.0001) segBestT = Math.min(segBestT, (maxX - curX) / curVec.x);
+        if (curVec.x < -0.0001) segBestT = Math.min(segBestT, (minX - curX) / curVec.x);
+        if (curVec.y > 0.0001) segBestT = Math.min(segBestT, (maxY - curY) / curVec.y);
+        if (curVec.y < -0.0001) segBestT = Math.min(segBestT, (minY - curY) / curVec.y);
+
+        // Check if ray hits another prism to chain reflection
+        let hitPrismIdx = -1;
+        for (let pi = 0; pi < this.prismPositions.length; pi++) {
+          if (visitedPrisms.has(pi)) continue;
+          const pp = this.prismPositions[pi];
+          const vx = pp.x - curX;
+          const vy = pp.y - curY;
+          const proj = vx * curVec.x + vy * curVec.y;
+          if (proj > 30 && proj < segBestT) {
+            const perpSq = vx * vx + vy * vy - proj * proj;
+            if (perpSq <= 32 * 32) {
+              segBestT = proj;
+              hitPrismIdx = pi;
+            }
+          }
+        }
+
+        const segEndX = curX + curVec.x * segBestT;
+        const segEndY = curY + curVec.y * segBestT;
+        if (bounce > 0) {
+          this.beamSegments.push({ x1: curX, y1: curY, x2: segEndX, y2: segEndY });
+        }
+
+        if (hitPrismIdx !== -1) {
+          visitedPrisms.add(hitPrismIdx);
+          const nextDeg = (this.prismSteps[hitPrismIdx] || 0) * 45;
+          const nRad = (nextDeg * Math.PI) / 180;
+          let pnx = -Math.sin(nRad), pny = Math.cos(nRad);
+          let pdot = curVec.x * pnx + curVec.y * pny;
+          if (pdot > 0) { pnx = -pnx; pny = -pny; pdot = -pdot; }
+          const rrx = curVec.x - 2 * pdot * pnx;
+          const rry = curVec.y - 2 * pdot * pny;
+          const rlen = Math.hypot(rrx, rry) || 1;
+          curX = segEndX;
+          curY = segEndY;
+          curVec = { x: rrx / rlen, y: rry / rlen };
+          this.endX = segEndX;
+          this.endY = segEndY;
+        } else {
+          break;
+        }
+      }
+
       this.endX = this.pivotX + this.outVec.x * bestT;
       this.endY = this.pivotY + this.outVec.y * bestT;
     }
@@ -324,7 +394,40 @@
         this._drawProtractorRing(ctx);
       }
 
-      // 4) Draw rotating optical prism assembly
+      // 4) Draw rotating optical prism assembly (and secondary independent prisms in Level 3)
+      if (this.prismPositions.length > 1) {
+        for (let i = 0; i < this.prismPositions.length; i++) {
+          if (i === this.prismPosIndex) continue;
+          const pp = this.prismPositions[i];
+          const deg = (this.prismSteps[i] || 0) * 45;
+          ctx.save();
+          ctx.translate(pp.x, pp.y);
+          ctx.rotate((deg * Math.PI) / 180);
+          ctx.fillStyle = '#3d280f';
+          ctx.beginPath();
+          ctx.arc(0, 0, 20, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(212, 166, 86, 0.75)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.strokeStyle = '#9ee8ff';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(-18, 0);
+          ctx.lineTo(18, 0);
+          ctx.stroke();
+          ctx.restore();
+
+          if (isPlaying) {
+            ctx.save();
+            ctx.font = 'bold 10px "Cascadia Code", Consolas, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = 'rgba(242, 208, 132, 0.85)';
+            ctx.fillText(`${pp.id}:${deg}°`, pp.x, pp.y + 34);
+            ctx.restore();
+          }
+        }
+      }
       this._drawPrismHead(ctx, time);
 
       // 5) Draw confirm shockwave pulse ring
@@ -543,6 +646,10 @@
       ctx.beginPath();
       ctx.moveTo(this.pivotX, this.pivotY);
       ctx.lineTo(this.endX, this.endY);
+      for (const seg of this.beamSegments) {
+        ctx.moveTo(seg.x1, seg.y1);
+        ctx.lineTo(seg.x2, seg.y2);
+      }
       ctx.stroke();
 
       // Crisp directional arrowhead midway along reflected beam
