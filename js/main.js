@@ -217,7 +217,8 @@
         } else if (data.periscopeActive) {
           hudInspectText.textContent = 'Periscope active · Sweep across instruments to inspect bracing';
         } else {
-          hudInspectText.textContent = 'Objective: Steer beam through Safe Corridor to Guitar Soundhole (←/→)';
+          const lvlCfg = Luthier.CONFIG.LEVELS && Luthier.CONFIG.LEVELS[data.levelId];
+          hudInspectText.textContent = (lvlCfg && lvlCfg.objectiveText) || 'Objective: Steer beam through Safe Corridor to Guitar Soundhole (←/→)';
         }
       }
     }, prism, sentry);

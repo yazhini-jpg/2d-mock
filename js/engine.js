@@ -303,6 +303,9 @@
     resetSurvey() {
       this.visitedIds.clear();
       this.resonance = 0;
+      const lvl = CFG.LEVELS && CFG.LEVELS[this.levelId];
+      this.levelTimeLimit = (lvl && lvl.timeLimit) || 0;
+      this.levelTimeRemaining = this.levelTimeLimit;
       this.elapsedPlaying = 0;
       this.thermalTimer = 0;
       this.thermalPhase = 'contraction';
