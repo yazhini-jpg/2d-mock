@@ -31,6 +31,9 @@
       this.thermalTimer = 0;
       this.thermalPhase = 'contraction'; // starts cool/contracted, then expands
 
+      // Phase 14: String tension (0..100)
+      this.stringTension = 0;
+
       // Canvas viewport metrics (CSS px)
       this.viewW = 1280;
       this.viewH = 720;
@@ -166,6 +169,9 @@
       this.audio.unlock();
       const t = this.prism.rotateSteps(deltaSteps);
       this.audio.playBrassClick(deltaSteps > 0);
+      if (t.routeStatus === 'blocked') {
+        this.stringTension = Math.min(100, this.stringTension + 8);
+      }
       this.lastNoteLabel = `${t.prismDeg}° ${t.prismCompass}`;
       this._emitHud();
     }
@@ -175,6 +181,7 @@
       this.audio.unlock();
       const res = this.prism.confirm();
       if (this.prism.routeStatus === 'blocked') {
+        this.stringTension = Math.min(100, this.stringTension + 25);
         this.audio.playBrassClick(false);
         this.lastNoteLabel = 'BLOCKED';
         this.failureReason = `Beam intercepted by ${this.prism.blockedBy || 'obstacle'}.`;
@@ -470,6 +477,14 @@
       if (this.mode === 'playing') {
         this.elapsedPlaying += dt;
 
+        // Phase 14: Gradual string tension decay
+        if (this.stringTension > 0) {
+          this.stringTension = Math.max(0, this.stringTension - 6 * dt);
+        }
+        if (this.prism) {
+          this.prism.setCriticalTension(this.stringTension >= 80);
+        }
+
         // Phase 7: Advance temperature cycle
         this.thermalTimer += dt;
         if (this.thermalTimer >= this.thermalDuration) {
@@ -558,6 +573,7 @@
         levelId: this.levelId,
         thermalPhase: this.thermalPhase,
         thermalRemaining,
+        stringTension: Math.round(this.stringTension),
         hovered: this.hoveredHotspot,
         surveyed: this.visitedIds.size,
         total: CFG.HOTSPOTS.length,

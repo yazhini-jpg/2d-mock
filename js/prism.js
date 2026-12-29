@@ -52,6 +52,7 @@
       this.corridors = CFG.SAFE_CORRIDORS || [];
       this.sentries = [];
       this.thermalPhase = 'contraction';
+      this.criticalTension = false;
       this.prismPositions = [{ id: 'P2', label: 'Center', x: pc.pivotX, y: pc.pivotY }];
       this.prismPosIndex = 0;
       // Phase 10: Independent orientations per prism
@@ -133,6 +134,11 @@
       const len = Math.hypot(dx, dy) || 1;
       this.inVec = { x: dx / len, y: dy / len };
       this.inDeg = normDeg((Math.atan2(this.inVec.y, this.inVec.x) * 180) / Math.PI);
+    }
+
+    setCriticalTension(isCrit) {
+      this.criticalTension = Boolean(isCrit);
+      this._recomputeReflection();
     }
 
     setThermalPhase(phase) {
@@ -271,6 +277,12 @@
           this.hitTarget = null;
           s.isBlockingBeam = true;
         }
+      }
+
+      // Phase 14: Critical string tension temporarily blocks all corridors
+      if (this.criticalTension) {
+        this.blockedBy = 'Critical String Tension';
+        this.hitTarget = null;
       }
 
       // Determine route status: blocked (red) vs safe (green) vs open (amber)

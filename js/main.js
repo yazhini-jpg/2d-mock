@@ -55,6 +55,8 @@
     const hudThermalPill = document.getElementById('hud-thermal-pill');
     const hudThermalPhase = document.getElementById('hud-thermal-phase');
     const hudThermalTimer = document.getElementById('hud-thermal-timer');
+    const hudTensionPill = document.getElementById('hud-tension-pill');
+    const hudTensionValue = document.getElementById('hud-tension-value');
     const hudResonanceValue = document.getElementById('hud-resonance-value');
     const hudResonanceFill = document.getElementById('hud-resonance-fill');
     const hudResonanceWrap = document.getElementById('hud-resonance-bar-wrap');
@@ -127,6 +129,15 @@
         hudFps.textContent = String(data.fps);
         hudNoteReadout.textContent = data.lastNote;
         btnPeriscope.setAttribute('aria-pressed', String(data.periscopeActive));
+
+        if (typeof data.stringTension === 'number') {
+          const t = data.stringTension;
+          const level = t >= 80 ? 'crit' : t >= 40 ? 'med' : 'low';
+          const tag = level === 'crit' ? 'CRIT' : level === 'med' ? 'MED' : 'LOW';
+          hudTensionPill.classList.remove('tension-low', 'tension-med', 'tension-crit');
+          hudTensionPill.classList.add(`tension-${level}`);
+          hudTensionValue.textContent = `${tag} ${t}%`;
+        }
 
         if (data.thermalPhase) {
           const isExp = data.thermalPhase === 'expansion';

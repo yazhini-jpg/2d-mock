@@ -726,6 +726,26 @@ body {
   color: #9cdbff;
 }
 
+/* ===========================
+   PHASE 14: STRING TENSION HUD
+   =========================== */
+.hud-tension-pill.tension-low .hud-stat-value {
+  color: #6ee787;
+}
+.hud-tension-pill.tension-med {
+  border-color: rgba(242, 208, 132, 0.72);
+}
+.hud-tension-pill.tension-med .hud-stat-value {
+  color: #f2cf84;
+}
+.hud-tension-pill.tension-crit {
+  border-color: #ff6b6b;
+  background: rgba(78, 18, 22, 0.88);
+}
+.hud-tension-pill.tension-crit .hud-stat-value {
+  color: #ff7b7b;
+}
+
 .prism-sep {
   width: 1px;
   height: 22px;
