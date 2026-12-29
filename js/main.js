@@ -45,6 +45,9 @@
     // HUD elements
     const hudLevelKicker = document.getElementById('hud-level-kicker');
     const hudLevelTitle = document.getElementById('hud-level-title');
+    const hudDualTargets = document.getElementById('hud-dual-targets');
+    const hudT1 = document.getElementById('hud-t1');
+    const hudT2 = document.getElementById('hud-t2');
     const hudResonanceValue = document.getElementById('hud-resonance-value');
     const hudResonanceFill = document.getElementById('hud-resonance-fill');
     const hudResonanceWrap = document.getElementById('hud-resonance-bar-wrap');
@@ -107,9 +110,17 @@
         if (data.levelId === 2) {
           hudLevelKicker.textContent = 'G1419 · LEVEL 2';
           hudLevelTitle.textContent = 'Split-Lane Workshop';
+          hudDualTargets.hidden = false;
+          const hasUpper = prism.confirmedTargets.has('blueprints');
+          const hasLower = prism.confirmedTargets.has('guitar');
+          hudT1.classList.toggle('is-locked', hasUpper);
+          hudT2.classList.toggle('is-locked', hasLower);
+          hudT1.textContent = hasUpper ? 'T1: UPPER ✓' : 'T1: UPPER';
+          hudT2.textContent = hasLower ? 'T2: LOWER ✓' : 'T2: LOWER';
         } else {
           hudLevelKicker.textContent = 'G1419 · LEVEL 1';
           hudLevelTitle.textContent = 'Acoustic Workshop';
+          hudDualTargets.hidden = true;
         }
 
         if (data.prism) {

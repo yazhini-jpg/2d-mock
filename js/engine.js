@@ -177,15 +177,29 @@
         return;
       }
       if (this.prism.routeStatus === 'safe' && this.prism.hitTarget) {
-        const validVictory = this.levelId === 1
-          ? this.prism.hitTarget.id === 'guitar'
-          : (this.prism.hitTarget.id === 'guitar' || this.prism.hitTarget.id === 'blueprints');
-        if (validVictory) {
+        if (this.levelId === 1 && this.prism.hitTarget.id === 'guitar') {
           this.audio.playTuningFork(523.25);
           this.lastNoteLabel = 'SAFE LOCK';
           this.resonance = 100;
           this.workshop.triggerAcousticRipple(this.prism.endX, this.prism.endY, 'periscope');
           this.setMode('victory');
+          return;
+        }
+        if (this.levelId === 2 && (this.prism.hitTarget.id === 'guitar' || this.prism.hitTarget.id === 'blueprints')) {
+          this.audio.playTuningFork(523.25);
+          this.workshop.triggerAcousticRipple(this.prism.endX, this.prism.endY, 'periscope');
+          const confirmed = this.prism.confirmedTargets;
+          const hasUpper = confirmed.has('blueprints');
+          const hasLower = confirmed.has('guitar');
+          if (hasUpper && hasLower) {
+            this.lastNoteLabel = '2/2 LOCKED';
+            this.resonance = 100;
+            this.setMode('victory');
+            return;
+          }
+          this.lastNoteLabel = '1/2 LOCKED';
+          this.resonance = 50;
+          this._emitHud();
           return;
         }
       }

@@ -679,6 +679,33 @@ body {
   border-color: rgba(255, 107, 107, 0.55);
 }
 
+/* ===========================
+   PHASE 6: DUAL-TARGET HUD
+   =========================== */
+.hud-dual-targets {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.target-badge {
+  padding: 5px 9px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  color: var(--parchment-dim);
+}
+
+.target-badge.is-locked {
+  background: rgba(110, 231, 135, 0.22);
+  border-color: #6ee787;
+  color: #9ef5af;
+}
+
 .prism-sep {
   width: 1px;
   height: 22px;
