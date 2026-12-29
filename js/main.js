@@ -156,7 +156,7 @@
         }
 
         if (data.levelId === 5) {
-          hudLevelKicker.textContent = 'G1419 · LEVEL 5';
+          hudLevelKicker.textContent = data.levelTimeRemaining !== null ? `G1419 · L5 · ${data.levelTimeRemaining}s` : 'G1419 · LEVEL 5';
           hudLevelTitle.textContent = 'Grand Luthier Challenge';
           hudDualTargets.hidden = true;
           hudPrismPosGroup.hidden = false;

@@ -34,6 +34,10 @@
       // Phase 14: String tension (0..100)
       this.stringTension = 0;
 
+      // Phase 19: Level 5 final countdown
+      this.levelTimeLimit = 0;
+      this.levelTimeRemaining = 0;
+
       // Canvas viewport metrics (CSS px)
       this.viewW = 1280;
       this.viewH = 720;
@@ -510,6 +514,16 @@
       if (this.mode === 'playing') {
         this.elapsedPlaying += dt;
 
+        // Phase 19: Final countdown for Level 5
+        if (this.levelTimeLimit > 0) {
+          this.levelTimeRemaining = Math.max(0, this.levelTimeRemaining - dt);
+          if (this.levelTimeRemaining <= 0) {
+            this.failureReason = 'Final countdown expired before all 5 corridors were locked.';
+            this.setMode('failure');
+            return;
+          }
+        }
+
         // Phase 14: Gradual string tension decay
         if (this.stringTension > 0) {
           this.stringTension = Math.max(0, this.stringTension - 6 * dt);
@@ -607,6 +621,7 @@
         thermalPhase: this.thermalPhase,
         thermalRemaining,
         stringTension: Math.round(this.stringTension),
+        levelTimeRemaining: this.levelTimeLimit > 0 ? Math.ceil(this.levelTimeRemaining) : null,
         hovered: this.hoveredHotspot,
         surveyed: this.visitedIds.size,
         total: CFG.HOTSPOTS.length,

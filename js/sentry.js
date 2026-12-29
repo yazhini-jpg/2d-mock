@@ -28,6 +28,7 @@
       this.syncWindow = sc.syncWindow || 0;
       this.syncTimer = sc.syncOffset || 0;
       this.inSafeWindow = false;
+      this.isMaster = Boolean(sc.isMaster);
     }
 
     reset() {
@@ -39,6 +40,7 @@
       this.isBlockingBeam = false;
       this.syncTimer = sc.syncOffset || 0;
       this.inSafeWindow = false;
+      this.isMaster = Boolean(sc.isMaster);
     }
 
     update(dt) {
@@ -144,13 +146,22 @@
       ctx.arc(0, -14, 12, Math.PI, 0);
       ctx.fill();
 
-      // Glowing optical sentry eye (turns bright red when blocking a beam)
+      // Glowing optical sentry eye (Master Sentry has crimson core)
       const eyeX = this.dir * 6;
-      const eyeColor = this.isBlockingBeam ? '#ff5c5c' : '#ffae42';
+      const eyeColor = this.isBlockingBeam ? '#ff5c5c' : this.isMaster ? '#ff7eb6' : '#ffae42';
       ctx.fillStyle = eyeColor;
       ctx.beginPath();
-      ctx.arc(eyeX, -4, 5.5, 0, Math.PI * 2);
+      ctx.arc(eyeX, -4, this.isMaster ? 6.5 : 5.5, 0, Math.PI * 2);
       ctx.fill();
+
+      // Master Sentry brass halo crown
+      if (this.isMaster) {
+        ctx.strokeStyle = '#ffd97d';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, -18, 15, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.stroke();
+      }
 
       const eyeGlow = ctx.createRadialGradient(eyeX, -4, 2, eyeX, -4, 24);
       eyeGlow.addColorStop(0, this.isBlockingBeam ? 'rgba(255, 85, 85, 0.55)' : 'rgba(255, 174, 66, 0.35)');

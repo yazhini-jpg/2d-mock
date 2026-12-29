@@ -171,7 +171,8 @@
         id: 5,
         name: 'Grand Luthier Challenge',
         subtitle: 'Level 5 — Grand Luthier Challenge',
-        objectiveText: 'Level 5: Master 5 Sections, 5 Sentries, Thermal Gates & Tension (1-5 / ←/→)',
+        objectiveText: 'Level 5: Master 5 Sections, Master Sentry & 90s Countdown (1-5 / ←/→)',
+        timeLimit: 90,
         prismPositions: [
           { id: 'P1', label: 'Sec I', x: 380, y: 368 },
           { id: 'P2', label: 'Sec II', x: 585, y: 368 },
@@ -182,7 +183,7 @@
         sentries: [
           { startX: 350, minX: 290, maxX: 460, y: 290, speed: 80, radius: 20, dir: 1, syncPeriod: 8, syncWindow: 2.0, syncOffset: 0 },
           { startX: 600, minX: 500, maxX: 680, y: 490, speed: 84, radius: 20, dir: -1, syncPeriod: 8, syncWindow: 2.0, syncOffset: 0 },
-          { startX: 800, minX: 700, maxX: 890, y: 290, speed: 86, radius: 20, dir: 1, syncPeriod: 8, syncWindow: 2.0, syncOffset: 0 },
+          { startX: 800, minX: 700, maxX: 890, y: 290, speed: 96, radius: 26, dir: 1, syncPeriod: 8, syncWindow: 2.0, syncOffset: 0, isMaster: true },
           { startX: 1010, minX: 910, maxX: 1100, y: 490, speed: 88, radius: 20, dir: -1, syncPeriod: 8, syncWindow: 2.0, syncOffset: 0 },
           { startX: 1210, minX: 1120, maxX: 1300, y: 290, speed: 90, radius: 20, dir: 1, syncPeriod: 8, syncWindow: 2.0, syncOffset: 0 }
         ],
