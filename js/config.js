@@ -166,6 +166,45 @@
           { x1: 610, y1: 560, x2: 830, y2: 230, freq: 146.8 },
           { x1: 880, y1: 230, x2: 1120, y2: 560, freq: 196 }
         ]
+      },
+      5: {
+        id: 5,
+        name: 'Grand Luthier Challenge',
+        subtitle: 'Level 5 — Grand Luthier Challenge',
+        objectiveText: 'Level 5: Master 5 Sections, 5 Sentries, Thermal Gates & Tension (1-5 / ←/→)',
+        prismPositions: [
+          { id: 'P1', label: 'Sec I', x: 380, y: 368 },
+          { id: 'P2', label: 'Sec II', x: 585, y: 368 },
+          { id: 'P3', label: 'Sec III', x: 790, y: 368 },
+          { id: 'P4', label: 'Sec IV', x: 995, y: 368 },
+          { id: 'P5', label: 'Sec V', x: 1200, y: 368 }
+        ],
+        sentries: [
+          { startX: 350, minX: 290, maxX: 460, y: 290, speed: 80, radius: 20, dir: 1, syncPeriod: 8, syncWindow: 2.0, syncOffset: 0 },
+          { startX: 600, minX: 500, maxX: 680, y: 490, speed: 84, radius: 20, dir: -1, syncPeriod: 8, syncWindow: 2.0, syncOffset: 0 },
+          { startX: 800, minX: 700, maxX: 890, y: 290, speed: 86, radius: 20, dir: 1, syncPeriod: 8, syncWindow: 2.0, syncOffset: 0 },
+          { startX: 1010, minX: 910, maxX: 1100, y: 490, speed: 88, radius: 20, dir: -1, syncPeriod: 8, syncWindow: 2.0, syncOffset: 0 },
+          { startX: 1210, minX: 1120, maxX: 1300, y: 290, speed: 90, radius: 20, dir: 1, syncPeriod: 8, syncWindow: 2.0, syncOffset: 0 }
+        ],
+        obstacles: [
+          { id: 'grand_gate_1', name: 'Grand Spruce Gate I', x: 470, y: 335, w: 30, h: 74, thermalSensitive: true, activePhase: 'expansion' },
+          { id: 'grand_moving_1', name: 'Oscillating Bridge', x: 690, y: 275, w: 32, h: 48, moving: true, baseX: 690, ampX: 48, speed: 1.7 },
+          { id: 'grand_gate_2', name: 'Grand Maple Gate II', x: 895, y: 335, w: 30, h: 74, thermalSensitive: true, activePhase: 'contraction' },
+          { id: 'grand_moving_2', name: 'Pendulum Baffle', x: 1105, y: 420, w: 32, h: 48, moving: true, baseX: 1105, ampX: 46, speed: 1.8 }
+        ],
+        corridors: [
+          { id: 'corridor_g1', name: 'Section I Corridor', x1: 380, y1: 368, x2: 478, y2: 514, targetId: 'guitar' },
+          { id: 'corridor_g2', name: 'Section II Corridor', x1: 585, y1: 368, x2: 745, y2: 202, targetId: 'blueprints' },
+          { id: 'corridor_g3', name: 'Section III Corridor', x1: 790, y1: 368, x2: 1035, y2: 514, targetId: 'violin_mold' },
+          { id: 'corridor_g4', name: 'Section IV Corridor', x1: 995, y1: 368, x2: 1188, y2: 422, targetId: 'periscope' },
+          { id: 'corridor_g5', name: 'Section V Corridor', x1: 1200, y1: 368, x2: 1016, y2: 215, targetId: 'hanging_violins' }
+        ],
+        acousticStrings: [
+          { x1: 300, y1: 225, x2: 490, y2: 565, freq: 110 },
+          { x1: 530, y1: 565, x2: 720, y2: 225, freq: 146.8 },
+          { x1: 760, y1: 225, x2: 960, y2: 565, freq: 196 },
+          { x1: 1010, y1: 565, x2: 1240, y2: 225, freq: 246.9 }
+        ]
       }
     },
 

@@ -24,6 +24,7 @@
     const btnStartL2 = document.getElementById('btn-start-l2');
     const btnStartL3 = document.getElementById('btn-start-l3');
     const btnStartL4 = document.getElementById('btn-start-l4');
+    const btnStartL5 = document.getElementById('btn-start-l5');
     const btnControls = document.getElementById('btn-controls');
     const controlsPanel = document.getElementById('controls-panel');
 
@@ -79,6 +80,7 @@
     const btnPos2 = document.getElementById('btn-pos-2');
     const btnPos3 = document.getElementById('btn-pos-3');
     const btnPos4 = document.getElementById('btn-pos-4');
+    const btnPos5 = document.getElementById('btn-pos-5');
 
     const audio = new Luthier.AcousticAudio();
     const workshop = new Luthier.WorkshopRenderer();
@@ -150,18 +152,27 @@
           hudThermalTimer.textContent = `${String(data.thermalRemaining).padStart(2, '0')}s`;
         }
 
-        if (data.levelId === 4) {
+        if (data.levelId === 5) {
+          hudLevelKicker.textContent = 'G1419 · LEVEL 5';
+          hudLevelTitle.textContent = 'Grand Luthier Challenge';
+          hudDualTargets.hidden = true;
+          hudPrismPosGroup.hidden = false;
+          btnPos4.hidden = false;
+          btnPos5.hidden = false;
+        } else if (data.levelId === 4) {
           hudLevelKicker.textContent = 'G1419 · LEVEL 4';
           hudLevelTitle.textContent = 'Dissonance & Sentry Network';
           hudDualTargets.hidden = true;
           hudPrismPosGroup.hidden = false;
           btnPos4.hidden = false;
+          btnPos5.hidden = true;
         } else if (data.levelId === 3) {
           hudLevelKicker.textContent = 'G1419 · LEVEL 3';
           hudLevelTitle.textContent = 'Thermal Distortion Chamber';
           hudDualTargets.hidden = true;
           hudPrismPosGroup.hidden = false;
           btnPos4.hidden = true;
+          btnPos5.hidden = true;
         } else if (data.levelId === 2) {
           hudLevelKicker.textContent = 'G1419 · LEVEL 2';
           hudLevelTitle.textContent = 'Split-Lane Workshop';
@@ -177,6 +188,8 @@
           hudLevelTitle.textContent = 'Acoustic Workshop';
           hudDualTargets.hidden = true;
           hudPrismPosGroup.hidden = true;
+          btnPos4.hidden = true;
+          btnPos5.hidden = true;
         }
 
         if (data.prism) {
@@ -223,6 +236,10 @@
       engine.loadLevel(4);
       engine.setMode('playing');
     });
+    btnStartL5.addEventListener('click', () => {
+      engine.loadLevel(5);
+      engine.setMode('playing');
+    });
 
     btnControls.addEventListener('click', () => {
       const isHidden = controlsPanel.hidden;
@@ -247,6 +264,8 @@
         engine.loadLevel(3);
       } else if (engine.levelId === 3) {
         engine.loadLevel(4);
+      } else if (engine.levelId === 4) {
+        engine.loadLevel(5);
       } else {
         engine.loadLevel(1);
       }
@@ -266,6 +285,7 @@
     btnPos2.addEventListener('click', () => engine.selectPrismPosition(1));
     btnPos3.addEventListener('click', () => engine.selectPrismPosition(2));
     btnPos4.addEventListener('click', () => engine.selectPrismPosition(3));
+    btnPos5.addEventListener('click', () => engine.selectPrismPosition(4));
 
     // Start responsive canvas loop immediately so the workshop is alive behind the menu
     engine.startLoop();

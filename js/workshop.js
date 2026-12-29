@@ -232,9 +232,77 @@
           this._drawLevel3ThermalChamberOverlay(ctx, thermalPhase);
         } else if (levelId === 4) {
           this._drawLevel4DissonanceOverlay(ctx, time, thermalPhase);
+        } else if (levelId === 5) {
+          this._drawLevel5GrandWorkshopOverlay(ctx, time, thermalPhase);
         }
         this._drawHotspotIndicators(ctx, hoveredId, visitedIds, time);
       }
+    }
+
+    _drawLevel5GrandWorkshopOverlay(ctx, time, thermalPhase) {
+      const lvl5 = CFG.LEVELS && CFG.LEVELS[5];
+      if (!lvl5) return;
+      const expandPad = thermalPhase === 'expansion' ? 14 : -4;
+      ctx.save();
+
+      // Enhanced dramatic grand-workshop shadow & golden spotlighting
+      const grandGlow = ctx.createRadialGradient(this.W * 0.5, this.H * 0.45, 120, this.W * 0.5, this.H * 0.45, 760);
+      grandGlow.addColorStop(0, 'rgba(255, 200, 110, 0.08)');
+      grandGlow.addColorStop(1, 'rgba(8, 4, 12, 0.48)');
+      ctx.fillStyle = grandGlow;
+      ctx.fillRect(0, 0, this.W, this.H);
+
+      // Five interconnected workshop section dividers
+      ctx.strokeStyle = 'rgba(242, 208, 132, 0.28)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 8]);
+      for (const sx of [485, 690, 895, 1100]) {
+        ctx.beginPath();
+        ctx.moveTo(sx, 120);
+        ctx.lineTo(sx, 620);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      ctx.font = 'bold 10px "Cascadia Code", Consolas, monospace';
+      ctx.fillStyle = 'rgba(242, 208, 132, 0.78)';
+      ctx.fillText('SEC I', 360, 148);
+      ctx.fillText('SEC II', 565, 148);
+      ctx.fillText('SEC III', 770, 148);
+      ctx.fillText('SEC IV', 975, 148);
+      ctx.fillText('SEC V', 1180, 148);
+
+      // Vibrating acoustic strings
+      for (let i = 0; i < lvl5.acousticStrings.length; i++) {
+        const st = lvl5.acousticStrings[i];
+        const midX = (st.x1 + st.x2) * 0.5 + Math.sin(time * 26 + i * 2) * 4.5;
+        const midY = (st.y1 + st.y2) * 0.5;
+        ctx.strokeStyle = 'rgba(255, 214, 138, 0.72)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(st.x1, st.y1);
+        ctx.quadraticCurveTo(midX, midY, st.x2, st.y2);
+        ctx.stroke();
+      }
+
+      // Temperature-sensitive & moving obstacles with drop shadows
+      for (const obs of lvl5.obstacles) {
+        if (obs.activePhase && obs.activePhase !== thermalPhase) continue;
+        const ox = obs.x - expandPad * 0.5;
+        const oy = obs.y - expandPad * 0.5;
+        const ow = Math.max(12, obs.w + expandPad);
+        const oh = Math.max(12, obs.h + expandPad);
+
+        ctx.fillStyle = 'rgba(10, 5, 2, 0.45)';
+        ctx.fillRect(ox + 5, oy + 7, ow, oh);
+        ctx.fillStyle = thermalPhase === 'expansion' ? '#8c3f1c' : '#3a576e';
+        ctx.fillRect(ox, oy, ow, oh);
+        ctx.strokeStyle = thermalPhase === 'expansion' ? '#ffae66' : '#9cdbff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(ox, oy, ow, oh);
+      }
+
+      ctx.restore();
     }
 
     _drawLevel4DissonanceOverlay(ctx, time, thermalPhase) {

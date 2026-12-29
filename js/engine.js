@@ -253,7 +253,7 @@
     }
 
     loadLevel(levelId) {
-      this.levelId = levelId === 4 ? 4 : levelId === 3 ? 3 : levelId === 2 ? 2 : 1;
+      this.levelId = levelId === 5 ? 5 : levelId === 4 ? 4 : levelId === 3 ? 3 : levelId === 2 ? 2 : 1;
       const lvl = CFG.LEVELS && CFG.LEVELS[this.levelId];
       if ((this.levelId >= 2) && lvl) {
         this.sentries = lvl.sentries.map(cfg => new Luthier.SentryPatrol(cfg));
@@ -467,6 +467,7 @@
       if (code === 'Digit2') { this.selectPrismPosition(1); return; }
       if (code === 'Digit3') { this.selectPrismPosition(2); return; }
       if (code === 'Digit4') { this.selectPrismPosition(3); return; }
+      if (code === 'Digit5') { this.selectPrismPosition(4); return; }
 
       if (code === 'KeyR') {
         this.camPanX = 0;
