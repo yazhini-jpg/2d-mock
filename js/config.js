@@ -37,6 +37,48 @@
       ]
     },
 
+    // Phase 3: Slowly patrolling workshop sentry
+    SENTRY: {
+      startX: 410,
+      minX: 330,
+      maxX: 1220,
+      y: 458,
+      speed: 58, // slow, readable patrol speed (world px/sec)
+      radius: 26
+    },
+
+    // Phase 3: Bench obstacles that block optical beams
+    OBSTACLES: [
+      { id: 'lamp_housing', name: 'Pendant Lamp Shade', x: 458, y: 248, w: 80, h: 32 },
+      { id: 'bench_stack', name: 'Seasoned Tonewood Stack', x: 690, y: 458, w: 58, h: 46 },
+      { id: 'brush_crock', name: 'Ceramic Brush Crock', x: 1256, y: 454, w: 38, h: 58 }
+    ],
+
+    // Phase 3: Safe optical corridors across the workshop benches
+    SAFE_CORRIDORS: [
+      {
+        id: 'corridor_west',
+        name: 'Primary Bench Corridor',
+        x1: 816, y1: 368,
+        x2: 478, y2: 514,
+        targetId: 'guitar'
+      },
+      {
+        id: 'corridor_east',
+        name: 'Finishing Bench Corridor',
+        x1: 816, y1: 368,
+        x2: 1035, y2: 514,
+        targetId: 'violin_mold'
+      },
+      {
+        id: 'corridor_upper',
+        name: 'Blueprint & Rail Corridor',
+        x1: 816, y1: 368,
+        x2: 676, y2: 202,
+        targetId: 'blueprints'
+      }
+    ],
+
     // Palette — warm aged spruce, walnut, lime plaster & antique brass
     PALETTE: {
       plasterLight: '#ead9bb',

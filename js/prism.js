@@ -17,6 +17,23 @@
   }
 
   /**
+   * Ray-AABB intersection test for obstacle collision.
+   */
+  function intersectRayRect(ox, oy, dx, dy, rect, maxT) {
+    const invX = dx !== 0 ? 1 / dx : 1e9;
+    const invY = dy !== 0 ? 1 / dy : 1e9;
+    const t1 = (rect.x - ox) * invX;
+    const t2 = (rect.x + rect.w - ox) * invX;
+    const t3 = (rect.y - oy) * invY;
+    const t4 = (rect.y + rect.h - oy) * invY;
+    const tmin = Math.max(Math.min(t1, t2), Math.min(t3, t4));
+    const tmax = Math.min(Math.max(t1, t2), Math.max(t3, t4));
+    if (tmax < 0 || tmin > tmax) return null;
+    const t = tmin > 12 ? tmin : tmax;
+    return t > 12 && t < maxT ? t : null;
+  }
+
+  /**
    * Phase 2: Controllable G1419 Prism Stalk.
    * - Rotates in exact 45-degree increments (0°..315°).
    * - Computes physically accurate 2D mirror reflection from the incoming window sunbeam.
@@ -31,6 +48,9 @@
       this.sourceX = pc.sourceX;
       this.sourceY = pc.sourceY;
       this.targets = pc.targets || [];
+      this.obstacles = CFG.OBSTACLES || [];
+      this.corridors = CFG.SAFE_CORRIDORS || [];
+      this.sentry = null;
 
       this.stepIndex = pc.initialStep || 0; // 0..7
       this.targetDeg = this.stepIndex * 45;
@@ -54,6 +74,13 @@
       this.endX = this.pivotX;
       this.endY = this.pivotY;
       this.hitTarget = null;
+      this.blockedBy = null;
+      this.routeStatus = 'open'; // 'safe' | 'blocked' | 'open'
+      this._recomputeReflection();
+    }
+
+    setSentry(sentry) {
+      this.sentry = sentry;
       this._recomputeReflection();
     }
 
@@ -135,17 +162,52 @@
 
       // Check intersection with acoustic workshop optical targets
       this.hitTarget = null;
+      this.blockedBy = null;
+      let targetT = bestT;
+
       for (const t of this.targets) {
         const vx = t.x - this.pivotX;
         const vy = t.y - this.pivotY;
         const proj = vx * this.outVec.x + vy * this.outVec.y;
-        if (proj > 40 && proj < bestT) {
+        if (proj > 40 && proj < targetT) {
           const perpSq = vx * vx + vy * vy - proj * proj;
           if (perpSq <= t.radius * t.radius) {
-            bestT = proj;
+            targetT = proj;
             this.hitTarget = t;
           }
         }
+      }
+      bestT = targetT;
+
+      // Check intersection with bench obstacles
+      for (const obs of this.obstacles) {
+        const tObs = intersectRayRect(this.pivotX, this.pivotY, this.outVec.x, this.outVec.y, obs, bestT);
+        if (tObs !== null && tObs < bestT) {
+          bestT = tObs;
+          this.blockedBy = obs.name;
+          this.hitTarget = null;
+        }
+      }
+
+      // Check intersection with slowly patrolling sentry
+      if (this.sentry) {
+        this.sentry.isBlockingBeam = false;
+        const tSentry = this.sentry.intersectRay(this.pivotX, this.pivotY, this.outVec.x, this.outVec.y, bestT);
+        if (tSentry !== null && tSentry < bestT) {
+          bestT = tSentry;
+          this.blockedBy = 'Patrolling Sentry';
+          this.hitTarget = null;
+          this.sentry.isBlockingBeam = true;
+        }
+      }
+
+      // Determine route status: blocked (red) vs safe (green) vs open (amber)
+      if (this.blockedBy) {
+        this.routeStatus = 'blocked';
+      } else if (this.hitTarget) {
+        this.routeStatus = 'safe';
+      } else {
+        this.routeStatus = 'open';
       }
 
       this.endX = this.pivotX + this.outVec.x * bestT;
@@ -153,6 +215,9 @@
     }
 
     update(dt) {
+      // Re-evaluate beam collision continuously as the sentry patrols
+      this._recomputeReflection();
+
       // Smoothly interpolate visual display angle along shortest arc
       let diff = this.targetDeg - this.displayDeg;
       while (diff > 180) diff -= 360;
@@ -173,6 +238,8 @@
         beamDeg,
         beamCompass: compassForAngle(beamDeg),
         hitTarget: this.hitTarget ? this.hitTarget.name : null,
+        blockedBy: this.blockedBy,
+        routeStatus: this.routeStatus,
         confirmedCount: this.confirmedTargets.size,
         totalTargets: this.targets.length,
         isConfirmed: Boolean(this.lastConfirmed && this.lastConfirmed.deg === prismDeg)
@@ -181,6 +248,11 @@
 
     render(ctx, time, isPlaying) {
       ctx.save();
+
+      // 0) Draw safe corridors across workshop benches when playing
+      if (isPlaying) {
+        this._drawSafeCorridors(ctx, time);
+      }
 
       // 1) Draw light beams behind/around the prism head
       this._drawLightBeams(ctx, time, isPlaying);
@@ -386,12 +458,19 @@
       ctx.stroke();
 
       // --- 2) Outgoing reflected beam from prism ---
-      const beamOuter = this.hitTarget
-        ? `rgba(110, 232, 255, ${0.32 * shimmer})`
-        : `rgba(255, 212, 118, ${0.24 * shimmer})`;
-      const beamCore = this.hitTarget
-        ? `rgba(218, 250, 255, ${0.95 * shimmer})`
-        : `rgba(255, 238, 178, ${0.8 * shimmer})`;
+      const isBlocked = this.routeStatus === 'blocked';
+      const isSafe = this.routeStatus === 'safe';
+
+      const beamOuter = isBlocked
+        ? `rgba(255, 92, 92, ${0.34 * shimmer})`
+        : isSafe
+          ? `rgba(92, 232, 132, ${0.32 * shimmer})`
+          : `rgba(255, 212, 118, ${0.24 * shimmer})`;
+      const beamCore = isBlocked
+        ? `rgba(255, 168, 168, ${0.95 * shimmer})`
+        : isSafe
+          ? `rgba(175, 255, 198, ${0.95 * shimmer})`
+          : `rgba(255, 238, 178, ${0.8 * shimmer})`;
 
       ctx.strokeStyle = beamOuter;
       ctx.lineWidth = 18;
@@ -425,12 +504,18 @@
       ctx.restore();
 
       // Impact flare at beam endpoint
-      const flareGrad = ctx.createRadialGradient(this.endX, this.endY, 2, this.endX, this.endY, this.hitTarget ? 38 : 20);
-      flareGrad.addColorStop(0, this.hitTarget ? 'rgba(205, 250, 255, 0.92)' : 'rgba(255, 235, 170, 0.72)');
+      const flareColor = isBlocked
+        ? 'rgba(255, 105, 105, 0.92)'
+        : isSafe
+          ? 'rgba(130, 255, 168, 0.92)'
+          : 'rgba(255, 235, 170, 0.72)';
+      const flareRadius = isBlocked || isSafe ? 36 : 20;
+      const flareGrad = ctx.createRadialGradient(this.endX, this.endY, 2, this.endX, this.endY, flareRadius);
+      flareGrad.addColorStop(0, flareColor);
       flareGrad.addColorStop(1, 'rgba(255, 220, 120, 0)');
       ctx.fillStyle = flareGrad;
       ctx.beginPath();
-      ctx.arc(this.endX, this.endY, this.hitTarget ? 38 : 20, 0, Math.PI * 2);
+      ctx.arc(this.endX, this.endY, flareRadius, 0, Math.PI * 2);
       ctx.fill();
 
       // Bright glint at the prism mirror reflection point
@@ -447,7 +532,7 @@
       // Target lock ring around illuminated acoustic target
       if (isPlaying && this.hitTarget) {
         ctx.save();
-        ctx.strokeStyle = 'rgba(154, 232, 255, 0.9)';
+        ctx.strokeStyle = 'rgba(110, 231, 135, 0.95)';
         ctx.lineWidth = 2.2;
         ctx.setLineDash([7, 5]);
         ctx.beginPath();
@@ -455,6 +540,28 @@
         ctx.stroke();
         ctx.restore();
       }
+    }
+
+    _drawSafeCorridors(ctx, time) {
+      ctx.save();
+      for (const c of this.corridors) {
+        const isAligned = this.hitTarget && this.hitTarget.id === c.targetId;
+        const isBlocked = this.routeStatus === 'blocked';
+        ctx.strokeStyle = isAligned
+          ? 'rgba(110, 231, 135, 0.42)'
+          : isBlocked
+            ? 'rgba(255, 107, 107, 0.16)'
+            : 'rgba(110, 231, 135, 0.16)';
+        ctx.lineWidth = isAligned ? 14 : 10;
+        ctx.lineCap = 'round';
+        ctx.setLineDash([10, 12]);
+        ctx.lineDashOffset = -time * 18;
+        ctx.beginPath();
+        ctx.moveTo(c.x1, c.y1);
+        ctx.lineTo(c.x2, c.y2);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
   }
 

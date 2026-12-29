@@ -656,7 +656,11 @@ body {
 }
 
 .prism-val.is-hit {
-  color: #9be8ff;
+  color: #6ee787;
+}
+
+.prism-val.is-blocked {
+  color: #ff6b6b;
 }
 
 .prism-sep {

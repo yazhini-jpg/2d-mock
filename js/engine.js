@@ -9,13 +9,17 @@
    * and state machine for G1419: Luthier Periscope (Phase 1 Foundation).
    */
   class GameEngine {
-    constructor(canvas, workshop, audio, callbacks, prism) {
+    constructor(canvas, workshop, audio, callbacks, prism, sentry) {
       this.canvas = canvas;
       this.ctx = canvas.getContext('2d');
       this.workshop = workshop;
       this.audio = audio;
       this.cb = callbacks || {};
       this.prism = prism || (Luthier.PrismController ? new Luthier.PrismController() : null);
+      this.sentry = sentry || (Luthier.SentryPatrol ? new Luthier.SentryPatrol() : null);
+      if (this.prism && this.sentry) {
+        this.prism.setSentry(this.sentry);
+      }
 
       // Game states: 'menu' | 'playing' | 'paused'
       this.mode = 'menu';
@@ -160,9 +164,12 @@
       if (!this.prism || this.mode !== 'playing') return;
       this.audio.unlock();
       const res = this.prism.confirm();
-      if (res.targetName) {
+      if (this.prism.routeStatus === 'blocked') {
+        this.audio.playBrassClick(false);
+        this.lastNoteLabel = 'BLOCKED';
+      } else if (res.targetName) {
         this.audio.playTuningFork(523.25);
-        this.lastNoteLabel = `LOCKED`;
+        this.lastNoteLabel = 'SAFE LOCK';
         this.workshop.triggerAcousticRipple(this.prism.endX, this.prism.endY, 'periscope');
       } else {
         this.audio.playBrassClick(true);
@@ -180,6 +187,7 @@
       this.periscopeActive = false;
       this.lastNoteLabel = 'Reset';
       if (this.prism) this.prism.reset();
+      if (this.sentry) this.sentry.reset();
       this._updateCanvasCursor();
       this._emitHud();
     }
@@ -369,6 +377,7 @@
       if (this.mode !== 'paused') {
         this.worldTime += dt;
         this.workshop.update(dt);
+        if (this.sentry) this.sentry.update(dt);
         if (this.prism) this.prism.update(dt);
       }
 
@@ -421,6 +430,9 @@
         parallaxY: this.parallaxY,
         isPlaying: this.mode === 'playing'
       });
+      if (this.sentry) {
+        this.sentry.render(ctx, this.worldTime, this.mode === 'playing');
+      }
       if (this.prism) {
         this.prism.render(ctx, this.worldTime, this.mode === 'playing');
       }

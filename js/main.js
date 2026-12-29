@@ -50,6 +50,7 @@
 
     const audio = new Luthier.AcousticAudio();
     const workshop = new Luthier.WorkshopRenderer();
+    const sentry = new Luthier.SentryPatrol();
     const prism = new Luthier.PrismController();
 
     const engine = new Luthier.GameEngine(canvas, workshop, audio, {
@@ -84,22 +85,25 @@
         if (data.prism) {
           hudPrismAngle.textContent = `${data.prism.prismDeg}° · ${data.prism.prismCompass}`;
           hudBeamDir.textContent = `${data.prism.beamDeg}° · ${data.prism.beamCompass}`;
-          hudBeamDir.classList.toggle('is-hit', Boolean(data.prism.hitTarget));
+          hudBeamDir.classList.toggle('is-hit', data.prism.routeStatus === 'safe');
+          hudBeamDir.classList.toggle('is-blocked', data.prism.routeStatus === 'blocked');
         }
 
         if (data.hovered) {
           hudInspectText.textContent = `${data.hovered.name} — ${data.hovered.detail}`;
+        } else if (data.prism && data.prism.routeStatus === 'blocked') {
+          hudInspectText.textContent = `Route BLOCKED by ${data.prism.blockedBy} · Rotate prism (←/→)`;
         } else if (data.prism && data.prism.hitTarget) {
-          hudInspectText.textContent = `Beam aligned: ${data.prism.hitTarget} · Press Space to confirm`;
+          hudInspectText.textContent = `SAFE route to ${data.prism.hitTarget} · Press Space to confirm`;
         } else if (data.surveyed === data.total && data.total > 0) {
           hudInspectText.textContent = 'Workshop survey complete · Press E for periscope view';
         } else if (data.periscopeActive) {
           hudInspectText.textContent = 'Periscope active · Sweep across instruments to inspect bracing';
         } else {
-          hudInspectText.textContent = 'Rotate prism (←/→) to steer light beam across the workshop';
+          hudInspectText.textContent = 'Rotate prism (←/→) to steer light beam through safe corridors';
         }
       }
-    }, prism);
+    }, prism, sentry);
 
     // Wire UI actions
     btnStart.addEventListener('click', () => engine.setMode('playing'));
