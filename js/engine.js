@@ -207,6 +207,22 @@
           this._emitHud();
           return;
         }
+        if (this.levelId === 3 && (this.prism.hitTarget.id === 'guitar' || this.prism.hitTarget.id === 'blueprints' || this.prism.hitTarget.id === 'violin_mold')) {
+          this.audio.playTuningFork(523.25);
+          this.workshop.triggerAcousticRipple(this.prism.endX, this.prism.endY, 'periscope');
+          const confirmed = this.prism.confirmedTargets;
+          const count = ['guitar', 'blueprints', 'violin_mold'].filter(id => confirmed.has(id)).length;
+          if (count >= 3) {
+            this.lastNoteLabel = '3/3 LOCKED';
+            this.resonance = 100;
+            this.setMode('victory');
+            return;
+          }
+          this.lastNoteLabel = `${count}/3 LOCKED`;
+          this.resonance = Math.round((count / 3) * 100);
+          this._emitHud();
+          return;
+        }
       }
       this.audio.playBrassClick(true);
       this.lastNoteLabel = `SET ${res.deg}°`;
@@ -214,22 +230,31 @@
     }
 
     loadLevel(levelId) {
-      this.levelId = levelId === 2 ? 2 : 1;
+      this.levelId = levelId === 3 ? 3 : levelId === 2 ? 2 : 1;
       const lvl = CFG.LEVELS && CFG.LEVELS[this.levelId];
-      if (this.levelId === 2 && lvl) {
+      if ((this.levelId === 2 || this.levelId === 3) && lvl) {
         this.sentries = lvl.sentries.map(cfg => new Luthier.SentryPatrol(cfg));
         if (this.prism) {
           this.prism.setSentries(this.sentries);
           this.prism.setLevelData(lvl.obstacles, lvl.corridors);
+          this.prism.setPrismPositions(lvl.prismPositions || null);
         }
       } else {
         this.sentries = Luthier.SentryPatrol ? [new Luthier.SentryPatrol()] : [];
         if (this.prism) {
           this.prism.setSentries(this.sentries);
           this.prism.setLevelData(CFG.OBSTACLES, CFG.SAFE_CORRIDORS);
+          this.prism.setPrismPositions(null);
         }
       }
       this.resetSurvey();
+    }
+
+    selectPrismPosition(idx) {
+      if (!this.prism || this.mode !== 'playing') return;
+      this.prism.selectPrismPosition(idx);
+      this.audio.playBrassClick(true);
+      this._emitHud();
     }
 
     resetSurvey() {
@@ -414,6 +439,10 @@
         this.confirmPrism();
         return;
       }
+
+      if (code === 'Digit1') { this.selectPrismPosition(0); return; }
+      if (code === 'Digit2') { this.selectPrismPosition(1); return; }
+      if (code === 'Digit3') { this.selectPrismPosition(2); return; }
 
       if (code === 'KeyR') {
         this.camPanX = 0;

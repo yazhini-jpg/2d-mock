@@ -22,6 +22,7 @@
     // Menu buttons & panels
     const btnStart = document.getElementById('btn-start');
     const btnStartL2 = document.getElementById('btn-start-l2');
+    const btnStartL3 = document.getElementById('btn-start-l3');
     const btnControls = document.getElementById('btn-controls');
     const controlsPanel = document.getElementById('controls-panel');
 
@@ -70,6 +71,10 @@
     const btnPrismCcw = document.getElementById('btn-prism-ccw');
     const btnPrismCw = document.getElementById('btn-prism-cw');
     const btnPrismConfirm = document.getElementById('btn-prism-confirm');
+    const hudPrismPosGroup = document.getElementById('hud-prism-pos-group');
+    const btnPos1 = document.getElementById('btn-pos-1');
+    const btnPos2 = document.getElementById('btn-pos-2');
+    const btnPos3 = document.getElementById('btn-pos-3');
 
     const audio = new Luthier.AcousticAudio();
     const workshop = new Luthier.WorkshopRenderer();
@@ -126,7 +131,12 @@
           hudThermalTimer.textContent = `${String(data.thermalRemaining).padStart(2, '0')}s`;
         }
 
-        if (data.levelId === 2) {
+        if (data.levelId === 3) {
+          hudLevelKicker.textContent = 'G1419 · LEVEL 3';
+          hudLevelTitle.textContent = 'Thermal Distortion Chamber';
+          hudDualTargets.hidden = true;
+          hudPrismPosGroup.hidden = false;
+        } else if (data.levelId === 2) {
           hudLevelKicker.textContent = 'G1419 · LEVEL 2';
           hudLevelTitle.textContent = 'Split-Lane Workshop';
           hudDualTargets.hidden = false;
@@ -140,6 +150,7 @@
           hudLevelKicker.textContent = 'G1419 · LEVEL 1';
           hudLevelTitle.textContent = 'Acoustic Workshop';
           hudDualTargets.hidden = true;
+          hudPrismPosGroup.hidden = true;
         }
 
         if (data.prism) {
@@ -178,6 +189,10 @@
       engine.loadLevel(2);
       engine.setMode('playing');
     });
+    btnStartL3.addEventListener('click', () => {
+      engine.loadLevel(3);
+      engine.setMode('playing');
+    });
 
     btnControls.addEventListener('click', () => {
       const isHidden = controlsPanel.hidden;
@@ -198,11 +213,12 @@
     btnNextLevel.addEventListener('click', () => {
       if (engine.levelId === 1) {
         engine.loadLevel(2);
-        engine.setMode('playing');
+      } else if (engine.levelId === 2) {
+        engine.loadLevel(3);
       } else {
         engine.loadLevel(1);
-        engine.setMode('playing');
       }
+      engine.setMode('playing');
     });
 
     btnFailureRestart.addEventListener('click', restartLevel);
@@ -214,6 +230,9 @@
     btnPrismCcw.addEventListener('click', () => engine.rotatePrism(-1));
     btnPrismCw.addEventListener('click', () => engine.rotatePrism(1));
     btnPrismConfirm.addEventListener('click', () => engine.confirmPrism());
+    btnPos1.addEventListener('click', () => engine.selectPrismPosition(0));
+    btnPos2.addEventListener('click', () => engine.selectPrismPosition(1));
+    btnPos3.addEventListener('click', () => engine.selectPrismPosition(2));
 
     // Start responsive canvas loop immediately so the workshop is alive behind the menu
     engine.startLoop();

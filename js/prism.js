@@ -52,6 +52,8 @@
       this.corridors = CFG.SAFE_CORRIDORS || [];
       this.sentries = [];
       this.thermalPhase = 'contraction';
+      this.prismPositions = [{ id: 'P2', label: 'Center', x: pc.pivotX, y: pc.pivotY }];
+      this.prismPosIndex = 0;
 
       this.stepIndex = pc.initialStep || 0; // 0..7
       this.targetDeg = this.stepIndex * 45;
@@ -88,6 +90,39 @@
     setSentries(sentries) {
       this.sentries = Array.isArray(sentries) ? sentries : [];
       this._recomputeReflection();
+    }
+
+    setPrismPositions(positions) {
+      if (Array.isArray(positions) && positions.length > 0) {
+        this.prismPositions = positions;
+        this.prismPosIndex = 0;
+        this.pivotX = positions[0].x;
+        this.pivotY = positions[0].y;
+      } else {
+        this.prismPositions = [{ id: 'P2', label: 'Center', x: CFG.PRISM.pivotX, y: CFG.PRISM.pivotY }];
+        this.prismPosIndex = 0;
+        this.pivotX = CFG.PRISM.pivotX;
+        this.pivotY = CFG.PRISM.pivotY;
+      }
+      this._updateInVec();
+      this._recomputeReflection();
+    }
+
+    selectPrismPosition(idx) {
+      if (idx < 0 || idx >= this.prismPositions.length) return;
+      this.prismPosIndex = idx;
+      this.pivotX = this.prismPositions[idx].x;
+      this.pivotY = this.prismPositions[idx].y;
+      this._updateInVec();
+      this._recomputeReflection();
+    }
+
+    _updateInVec() {
+      const dx = this.pivotX - this.sourceX;
+      const dy = this.pivotY - this.sourceY;
+      const len = Math.hypot(dx, dy) || 1;
+      this.inVec = { x: dx / len, y: dy / len };
+      this.inDeg = normDeg((Math.atan2(this.inVec.y, this.inVec.x) * 180) / Math.PI);
     }
 
     setThermalPhase(phase) {

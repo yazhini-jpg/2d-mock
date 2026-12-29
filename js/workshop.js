@@ -228,9 +228,53 @@
       if (isPlaying) {
         if (levelId === 2) {
           this._drawLevel2SplitLaneOverlay(ctx, thermalPhase);
+        } else if (levelId === 3) {
+          this._drawLevel3ThermalChamberOverlay(ctx, thermalPhase);
         }
         this._drawHotspotIndicators(ctx, hoveredId, visitedIds, time);
       }
+    }
+
+    _drawLevel3ThermalChamberOverlay(ctx, thermalPhase) {
+      const lvl3 = CFG.LEVELS && CFG.LEVELS[3];
+      if (!lvl3) return;
+      const expandPad = thermalPhase === 'expansion' ? 14 : -4;
+      ctx.save();
+
+      // Three interconnected workshop section dividers & labels
+      ctx.strokeStyle = 'rgba(212, 166, 86, 0.22)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 8]);
+      ctx.beginPath();
+      ctx.moveTo(640, 120);
+      ctx.lineTo(640, 620);
+      ctx.moveTo(930, 120);
+      ctx.lineTo(930, 620);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.font = 'bold 10px "Cascadia Code", Consolas, monospace';
+      ctx.fillStyle = 'rgba(242, 208, 132, 0.6)';
+      ctx.fillText('WEST CHAMBER', 400, 155);
+      ctx.fillText('CENTRAL CORE', 735, 155);
+      ctx.fillText('EAST CHAMBER', 1030, 155);
+
+      // Draw temperature-sensitive narrow passage gates
+      for (const obs of lvl3.obstacles) {
+        const ox = obs.x - expandPad * 0.5;
+        const oy = obs.y - expandPad * 0.5;
+        const ow = Math.max(12, obs.w + expandPad);
+        const oh = Math.max(12, obs.h + expandPad);
+
+        ctx.fillStyle = 'rgba(14, 7, 3, 0.38)';
+        ctx.fillRect(ox + 4, oy + 6, ow, oh);
+        ctx.fillStyle = thermalPhase === 'expansion' ? '#9e4b1e' : '#4b687d';
+        ctx.fillRect(ox, oy, ow, oh);
+        ctx.strokeStyle = thermalPhase === 'expansion' ? '#ff9d52' : '#8dd0f5';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(ox, oy, ow, oh);
+      }
+      ctx.restore();
     }
 
     _drawLevel2SplitLaneOverlay(ctx, thermalPhase) {
